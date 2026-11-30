@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { faqs } from "@/lib/faqs";
 
 const Icons = {
@@ -58,20 +58,23 @@ function clp(n: number) {
   return `$${n.toLocaleString("es-CL")}`;
 }
 
-// Imagen de un plato. Si existe la foto real /platos/<nombre>.jpg se usa; si no, la
-// ilustración /platos/<nombre>.svg. Para cambiar una ilustración por una foto basta con
-// subir el .jpg con el mismo nombre a landing/public/platos/.
+// Imagen de un plato. Se usa la foto /platos/<nombre>.jpg; si el archivo no existe (o falla),
+// cae a la ilustración /platos/<nombre>.svg. Sin sondeos ni parpadeo al cargar.
 function DishImg({ name, alt }: { name: string; alt: string }) {
-  // Se muestra siempre la ilustración y, si existe la foto, se cambia por ella al cargarla
-  // (así no hay imagen rota ni carrera con la hidratación).
-  const [src, setSrc] = useState(`/platos/${name}.svg`);
+  const [src, setSrc] = useState(`/platos/${name}.jpg`);
+  const ref = useRef<HTMLImageElement>(null);
+  // El error puede ocurrir antes o después de hidratar (y con loading="lazy" ocurre al hacer scroll),
+  // así que se escucha el evento directo en el elemento y también se revisa si ya falló.
   useEffect(() => {
-    const probe = new Image();
-    probe.onload = () => setSrc(`/platos/${name}.jpg`);
-    probe.src = `/platos/${name}.jpg`;
+    const el = ref.current;
+    if (!el) return;
+    const fallback = () => setSrc(`/platos/${name}.svg`);
+    if (el.complete && el.naturalWidth === 0 && el.currentSrc) fallback();
+    el.addEventListener("error", fallback);
+    return () => el.removeEventListener("error", fallback);
   }, [name]);
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} loading="lazy" />;
+  return <img ref={ref} src={src} alt={alt} loading="lazy" width={800} height={800} />;
 }
 
 // Videos de "Míralo en acción". Se suben a landing/public/videos/ (mp4 corto, sin audio o con
@@ -650,7 +653,7 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
             </article>
           ))}
         </div>
-        <p className="dish-note">Carta de ejemplo con platos ilustrados. En tu cuenta subes tus propias fotos.</p>
+        <p className="dish-note">Carta de ejemplo con imágenes referenciales. En tu cuenta subes las fotos de tus propios platos.</p>
       </PhotoSection>
 
       <PhotoSection id="cocina" photo="cocina" alt="Cocinero tocando la pantalla de pedidos de la cocina de un restaurante" pos="60% 40%">
