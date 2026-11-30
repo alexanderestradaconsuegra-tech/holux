@@ -125,6 +125,26 @@ function PhotoSection({ id, photo, alt, pos = "center", side = "left", children 
   );
 }
 
+// Sección con captura real del producto (en vez de foto de stock): texto a un lado y la
+// pantalla de HOLU enmarcada al otro. `flip` invierte los lados para variar el ritmo.
+function ShotSection({ id, shot, alt, flip = false, children }: { id: string; shot: string; alt: string; flip?: boolean; children: React.ReactNode }) {
+  return (
+    <section id={id} className={`shot-section${flip ? " flip" : ""}`}>
+      <div className="container shot-grid">
+        {children}
+        <figure className="shot-frame reveal">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <picture>
+            {/* En móvil se usa un recorte de la zona útil para que el texto de la pantalla se lea. */}
+            <source media="(max-width:760px)" srcSet={`/capturas/${shot}-m.webp`} />
+            <img src={`/capturas/${shot}.webp`} alt={alt} loading="lazy" decoding="async" width={1280} height={680} />
+          </picture>
+        </figure>
+      </div>
+    </section>
+  );
+}
+
 // Carta de ejemplo de la sección "Una carta que da hambre".
 const DISHES = [
   { img: "ceviche", name: "Ceviche de reineta", desc: "Cítricos, cebolla morada y cilantro", price: 9900, tag: "TOP" },
@@ -145,7 +165,7 @@ const flow = [
 const ORDERS = [
   { id: "ORD-0042", mesa: "Mesa 5", items: "2 hamburguesas · 1 limonada", status: "Preparando", c: "#b3781c" },
   { id: "ORD-0041", mesa: "Mesa 2", items: "1 pasta · 2 aguas",           status: "Listo ✓",    c: "#0f9d63" },
-  { id: "ORD-0040", mesa: "Mesa 7", items: "3 tacos · 1 cerveza",         status: "Entregando",  c: "#2f6fe0" },
+  { id: "ORD-0040", mesa: "Mesa 7", items: "3 tacos · 1 cerveza",         status: "Servido",     c: "#2f6fe0" },
   { id: "ORD-0039", mesa: "Mesa 1", items: "1 salmón · 1 vino tinto",     status: "Cobrado",     c: "#6b5c47" },
 ];
 
@@ -380,6 +400,19 @@ button{font-family:inherit}
 .photo-shade.left{background:linear-gradient(90deg,rgba(6,6,5,.94) 0%,rgba(6,6,5,.84) 36%,rgba(6,6,5,.42) 66%,rgba(6,6,5,.2) 100%)}
 .photo-shade.right{background:linear-gradient(270deg,rgba(6,6,5,.94) 0%,rgba(6,6,5,.84) 36%,rgba(6,6,5,.42) 66%,rgba(6,6,5,.2) 100%)}
 .photo-in.right{display:flex;flex-direction:column;align-items:flex-end}
+.shot-section{position:relative;isolation:isolate;overflow:hidden;padding:96px 0;background:#080705}
+.shot-section::before{content:"";position:absolute;top:50%;right:-12%;width:min(60vw,820px);aspect-ratio:1;transform:translateY(-50%);border-radius:50%;background:radial-gradient(circle,rgba(200,169,107,.14),transparent 65%);z-index:-1}
+.shot-section.flip::before{right:auto;left:-12%}
+.shot-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:56px;align-items:center}
+.shot-section.flip .shot-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)}
+.shot-section.flip .photo-copy{order:2}
+.shot-frame{margin:0;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:0 34px 90px rgba(0,0,0,.6),0 0 0 1px rgba(240,212,141,.06)}
+.shot-frame img{display:block;width:100%;height:auto}
+@media(max-width:900px){
+  .shot-section{padding:72px 0}
+  .shot-grid,.shot-section.flip .shot-grid{grid-template-columns:1fr;gap:32px}
+  .shot-section.flip .photo-copy{order:0}
+}
 .photo-copy{max-width:520px}
 .photo-copy h2{font-size:clamp(32px,4.2vw,50px);line-height:1.02;letter-spacing:-.045em;margin:12px 0 16px}
 .photo-copy p{color:#d6cabb;line-height:1.75;font-size:16px;margin:0 0 22px}
@@ -418,6 +451,13 @@ button{font-family:inherit}
 }
 .reveal{opacity:0;transform:translateY(28px);transition:opacity .7s cubic-bezier(.16,1,.3,1),transform .7s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--d,0) * 70ms)}
 .reveal.in-view{opacity:1;transform:translateY(0)}
+.sticky-cta{display:none}
+@media(max-width:760px){
+  .sticky-cta{display:block;position:fixed;left:0;right:0;bottom:0;z-index:40;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(5,5,4,.97) 62%,rgba(5,5,4,0));transform:translateY(110%);transition:transform .35s cubic-bezier(.16,1,.3,1)}
+  .sticky-cta.on{transform:none}
+  .sticky-cta .btn{width:100%;justify-content:center;font-size:15px;padding:14px 20px}
+  .footer{padding-bottom:84px}
+}
 @media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
 
 a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--gold2);outline-offset:3px;border-radius:6px}
@@ -451,6 +491,24 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
   const [formState, setFormState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [formError, setFormError] = useState("");
   const [billing, setBilling] = useState<"monthly" | "annual">("monthly");
+
+  // Barra fija de conversión en móvil: aparece al pasar el primer pantallazo y se oculta
+  // mientras el formulario de registro está a la vista.
+  const [sticky, setSticky] = useState(false);
+  useEffect(() => {
+    // Se oculta cuando ya hay otro CTA de crear cuenta a la vista (formulario o tarjeta de precios).
+    const targets = Array.from(document.querySelectorAll<HTMLElement>("[data-hide-sticky]"));
+    const visible = new Set<Element>();
+    const update = () => setSticky(window.scrollY > 700 && visible.size === 0);
+    const io = new IntersectionObserver((es) => {
+      es.forEach((e) => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)));
+      update();
+    });
+    targets.forEach((t) => io.observe(t));
+    window.addEventListener("scroll", update, { passive: true });
+    update();
+    return () => { io.disconnect(); window.removeEventListener("scroll", update); };
+  }, []);
 
   const [demoStep, setDemoStep] = useState(0);
   useEffect(() => {
@@ -625,7 +683,7 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
             {VIDEOS.map((v, i) => <VideoCard v={v} i={i} key={v.src} />)}
           </div>
           <div style={{ textAlign: "center", marginTop: 28 }}>
-            <a className="btn primary" href="#registro">Probarlo gratis 30 días</a>
+            <a className="btn primary" href="#registro">Crear mi cuenta gratis</a>
           </div>
         </div>
       </section>
@@ -656,7 +714,7 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
         <p className="dish-note">Carta de ejemplo con imágenes referenciales. En tu cuenta subes las fotos de tus propios platos.</p>
       </PhotoSection>
 
-      <PhotoSection id="cocina" photo="cocina" alt="Cocinero tocando la pantalla de pedidos de la cocina de un restaurante" pos="60% 40%">
+      <ShotSection id="cocina" shot="cocina" alt="Pantalla de cocina de HOLU con los pedidos en columnas: recibido, preparando, listo para servir y servido">
         <div className="photo-copy reveal">
           <div className="eyebrow">Cocina</div>
           <h2>Una cocina que sabe qué hacer, sin gritos ni papelitos.</h2>
@@ -670,9 +728,9 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
             ].map((b) => <li key={b}><span className="check">{Icons.check}</span><span>{b}</span></li>)}
           </ul>
         </div>
-      </PhotoSection>
+      </ShotSection>
 
-      <PhotoSection id="equipo" photo="equipo" alt="Camarera sirviendo a una mesa en un restaurante" pos="50% 30%" side="right">
+      <ShotSection id="equipo" shot="mesas" alt="Mapa de mesas de HOLU con el estado, la cuenta y el camarero de cada mesa, y el botón Tomar pedido" flip>
         <div className="photo-copy reveal">
           <div className="eyebrow">Tu equipo</div>
           <h2>Cada persona de tu equipo, con su propia pantalla.</h2>
@@ -686,9 +744,9 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
             ].map((b) => <li key={b}><span className="check">{Icons.check}</span><span>{b}</span></li>)}
           </ul>
         </div>
-      </PhotoSection>
+      </ShotSection>
 
-      <PhotoSection id="administracion" photo="caja" alt="Encargado de caja de un restaurante con el punto de venta, la impresora y el lector de tarjetas" pos="50% 55%">
+      <ShotSection id="administracion" shot="caja" alt="Caja de HOLU: apertura de caja con fondo inicial, cambio de turno y gastos del turno">
         <div className="photo-copy reveal">
           <div className="eyebrow">Administración</div>
           <h2>Caja, equipo y números claros desde el primer día.</h2>
@@ -702,7 +760,7 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
             ].map((b) => <li key={b}><span className="check">{Icons.check}</span><span>{b}</span></li>)}
           </ul>
         </div>
-      </PhotoSection>
+      </ShotSection>
 
       <section id="beneficios" className="section">
         <div className="container split">
@@ -734,7 +792,7 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
         </div>
       </section>
 
-      <section id="registro" className="register-section">
+      <section id="registro" className="register-section" data-hide-sticky>
         <div className="container register-wrap">
           <div>
             <div className="eyebrow">Empieza gratis, hoy mismo</div>
@@ -838,8 +896,9 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
                   </div>
                 ))}
               </div>
-              <p className="tier-roi">Ejemplo: con un ticket de {clp(12000)}, HOLU ({clp(PLAN.monthly)} al mes) se paga con solo 2 pedidos.</p>
-              <a className="btn wa" href={`${WA}?text=${encodeURIComponent(`Hola, quiero activar HOLU (${billing === "annual" ? `anual ${clp(PLAN.annual)}` : `mensual ${clp(PLAN.monthly)}`})`)}`} target="_blank" rel="noopener noreferrer" style={{ width: "100%", fontSize: 14, padding: "13px 18px" }}>{Icons.message} Activar por WhatsApp</a>
+              <p className="tier-roi">Cuenta simple, sin promesas de ventas: con pedidos de {clp(12000)}, los {clp(PLAN.monthly)} del mes se cubren con 2 pedidos.</p>
+              <a className="btn primary" href="#registro" data-hide-sticky style={{ width: "100%", justifyContent: "center", fontSize: 15, padding: "14px 20px" }}>Crear mi cuenta gratis</a>
+              <a className="btn ghost" href={`${WA}?text=${encodeURIComponent(`Hola, quiero activar HOLU (${billing === "annual" ? `anual ${clp(PLAN.annual)}` : `mensual ${clp(PLAN.monthly)}`})`)}`} target="_blank" rel="noopener noreferrer" style={{ width: "100%", fontSize: 14, padding: "13px 18px", justifyContent: "center", marginTop: 10 }}>{Icons.message} ¿Prefieres que lo activemos juntos? WhatsApp</a>
             </article>
           </div>
           <p style={{ textAlign: "center", color: "var(--dim)", fontSize: 13, margin: "20px 0 0" }}>{Icons.check} 30 días gratis, sin tarjeta, para probar el sistema completo en tu propio restaurante.</p>
@@ -875,12 +934,16 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
             <h2>El restaurante moderno funciona con <span style={{ color: "var(--gold2)" }}>HOLU</span>.</h2>
             <p>Carta QR, cocina y administración — todo por $19.990/mes, con 30 días gratis para probarlo.</p>
             <div className="final-btns">
-              <a className="btn primary" href="#precios">Quiero mi cuenta</a>
+              <a className="btn primary" href="#registro" data-hide-sticky>Crear mi cuenta gratis</a>
               <a className="btn wa" href={WA} target="_blank" rel="noopener noreferrer">{Icons.message} Hablar por WhatsApp</a>
             </div>
           </div>
         </div>
       </section>
+
+      <div className={`sticky-cta${sticky ? " on" : ""}`} aria-hidden={!sticky}>
+        <a className="btn primary" href="#registro" tabIndex={sticky ? 0 : -1}>Crear mi cuenta gratis</a>
+      </div>
 
       <footer className="footer">
         <div className="container footer-in">
