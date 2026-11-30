@@ -8,11 +8,12 @@
 import Image, { getImageProps } from "next/image";
 import "./landing.css";
 import { faqs } from "@/lib/faqs";
-import { PLAN, WA, clp } from "./data";
+import { BEFORE_AFTER, GAINS, PLAN, WA, clp } from "./data";
 import Nav from "./Nav";
 import Planner from "./Planner";
 import DishFlow from "./DishFlow";
 import BillSplit from "./BillSplit";
+import Calculator from "./Calculator";
 import Pricing from "./Pricing";
 import RegisterForm from "./RegisterForm";
 import PageFx from "./PageFx";
@@ -67,8 +68,6 @@ const Check = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.3l2.7 2.6 6-6.2" stroke="currentColor" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
 
-const CTA_WORDS = "Tus clientes piden solos. Tu cocina lo ve al instante. Tú cobras sin correr.".split(" ");
-
 export default function Landing() {
   return (
     <div className="h-root" id="top">
@@ -104,6 +103,29 @@ export default function Landing() {
       </header>
 
       <main id="contenido">
+        <ul className="h-trust h-wrap" aria-label="Por qué confiar en HOLU">
+          {["30 días gratis, sin tarjeta", "Sin instalar nada: funciona en el navegador", "Boleta electrónica con tu cuenta de Tuu", "Servicio operado desde Chile"].map((t) => (
+            <li key={t}><Check />{t}</li>
+          ))}
+        </ul>
+
+        <section className="h-sec h-wrap" aria-labelledby="dolor-title">
+          <div className="h-center">
+            <p className="h-pill h-pill-dark" data-rv>Lo que pasa hoy en muchos salones</p>
+            <h2 id="dolor-title" className="h-h2" data-rv>Cada vuelta de más cuesta tiempo y plata.</h2>
+            <p className="h-lede" data-rv>Pedidos que esperan, comandas mal leídas, cocina a ciegas y cuentas lentas. HOLU ordena ese recorrido de punta a punta.</p>
+          </div>
+          <div className="h-ba" role="table" aria-label="Antes y con HOLU">
+            <div className="h-ba-head" role="row"><span role="columnheader">Hoy</span><span role="columnheader">Con HOLU</span></div>
+            {BEFORE_AFTER.map((r) => (
+              <div className="h-ba-row" role="row" key={r.before} data-rv>
+                <p className="h-ba-before" role="cell"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="currentColor" opacity=".14" /><path d="M6 6l6 6M12 6l-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>{r.before}</p>
+                <p className="h-ba-after" role="cell"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="currentColor" opacity=".16" /><path d="M5.5 9.2l2.3 2.2 4.7-4.8" stroke="currentColor" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>{r.after}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
         <section className="h-wrap h-feats" aria-label="Qué incluye">
           <article className="h-feat" data-rv><div className="h-feat-art"><ArtQR /><span className="h-tag" style={{ left: 2, top: 14 }}>Sin descargar nada</span></div><h3>Carta QR con fotos</h3><p>Tu carta en el celular del cliente, con fotos, alérgenos y notas por plato.</p></article>
           <article className="h-feat" data-rv><div className="h-feat-art"><ArtKitchen /><span className="h-tag" style={{ right: 0, bottom: 8 }}>En vivo</span></div><h3>Cocina sin papelitos</h3><p>Cada pedido llega a la pantalla de cocina al instante, con sus notas.</p></article>
@@ -111,6 +133,26 @@ export default function Landing() {
         </section>
 
         <Planner />
+
+        <section className="h-sec h-wrap h-gains" aria-labelledby="ganas-title">
+          <figure className="h-gains-photo" data-rv>
+            <Image src="/hero/carta-qr.webp" alt="Un cliente abre la carta de HOLU en su celular, junto al QR de la mesa" fill sizes="(max-width: 960px) 100vw, 560px" quality={80} style={{ objectFit: "cover", objectPosition: "72% 50%" }} />
+            <span className="h-gains-chip h-gc1"><i />Mesa 7 · pedido enviado</span>
+            <span className="h-gains-chip h-gc2">Sin descargar ninguna app</span>
+          </figure>
+          <div className="h-gains-copy">
+            <h2 id="ganas-title" className="h-h2" data-rv>Lo que ganas desde la primera semana.</h2>
+            <ul>
+              {GAINS.map((g) => (
+                <li key={g.title} data-rv>
+                  <span className="h-gain-ic" aria-hidden="true"><Check /></span>
+                  <div><h3>{g.title}</h3><p>{g.text}</p></div>
+                </li>
+              ))}
+            </ul>
+            <a className="h-btn h-btn-accent" href="#registro">Quiero probarlo gratis</a>
+          </div>
+        </section>
 
         <section id="carta" className="h-sec h-wrap h-center" aria-labelledby="carta-title">
           <h2 id="carta-title" className="h-h2" data-rv>Una carta que da hambre.</h2>
@@ -157,6 +199,12 @@ export default function Landing() {
           </div>
         </section>
 
+        <section className="h-sec h-wrap h-center" aria-labelledby="cuenta-title">
+          <h2 id="cuenta-title" className="h-h2" data-rv>Haz la cuenta tú mismo.</h2>
+          <p className="h-lede" data-rv>No te prometemos ventas: te mostramos cuántos pedidos necesitas para que HOLU se pague solo.</p>
+          <Calculator />
+        </section>
+
         <section id="precios" className="h-sec h-wrap h-center" aria-labelledby="precios-title">
           <h2 id="precios-title" className="h-h2" data-rv>Un precio. Todo incluido.</h2>
           <p className="h-lede" data-rv>Carta QR, cocina y administración. 30 días gratis para probarlo en tu restaurante.</p>
@@ -188,12 +236,24 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="h-cta" aria-label="Empieza hoy">
-          <div className="h-wrap h-center">
-            <p className="h-cta-text">{CTA_WORDS.map((w, i) => <span key={i} style={{ ["--i" as string]: i }}>{w} </span>)}</p>
-            <div className="h-hero-cta">
-              <a className="h-btn h-btn-accent" href="#registro" data-hide-sticky>Prueba 30 días gratis</a>
-              <a className="h-btn h-btn-ghost" href={WA} target="_blank" rel="noopener noreferrer">Hablar por WhatsApp</a>
+        <section className="h-final" aria-labelledby="final-title">
+          <div className="h-final-card">
+            <Image src="/hero/restaurante.webp" alt="" fill sizes="100vw" quality={78} style={{ objectFit: "cover" }} />
+            <div className="h-final-shade" aria-hidden="true" />
+            <div className="h-final-copy">
+              <p className="h-pill">Empieza hoy</p>
+              <h2 id="final-title">Tu próxima mesa puede <em>pedir sola.</em></h2>
+              <p>Crea tu cuenta, carga tu carta y descarga el QR de cada mesa. En minutos tu restaurante está funcionando, con 30 días gratis para probarlo.</p>
+              <div className="h-hero-cta">
+                <a className="h-btn h-btn-accent" href="#registro" data-hide-sticky>Prueba 30 días gratis</a>
+                <a className="h-btn h-btn-light" href={WA} target="_blank" rel="noopener noreferrer">Hablar por WhatsApp</a>
+              </div>
+              <ul className="h-final-chips">
+                {["Sin tarjeta", "Sin instalar nada", "Desde " + clp(PLAN.annualMonthly) + " al mes"].map((t) => <li key={t}><Check />{t}</li>)}
+              </ul>
+            </div>
+            <div className="h-final-phone" aria-hidden="true">
+              <div className="h-phone"><div className="h-screen"><Image src="/app/carta.webp" alt="" fill sizes="270px" quality={80} style={{ objectFit: "cover", objectPosition: "top" }} /></div></div>
             </div>
           </div>
         </section>
@@ -201,6 +261,13 @@ export default function Landing() {
 
       <footer className="h-footer">
         <div className="h-wrap">
+          <div className="h-foot-top">
+            <div>
+              <p className="h-foot-kicker">¿Dudas antes de empezar?</p>
+              <p className="h-foot-title">Escríbenos y lo armamos contigo.</p>
+            </div>
+            <a className="h-btn h-btn-light" href={WA} target="_blank" rel="noopener noreferrer">Hablar por WhatsApp</a>
+          </div>
           <div className="h-foot-cols">
             <div><b>Producto</b><a href="#como">Cómo funciona</a><a href="#carta">Carta QR</a><a href="#equipo">Cocina y caja</a><a href="#precios">Precios</a></div>
             <div><b>Ayuda</b><a href="#faq">Preguntas</a><a href={WA} target="_blank" rel="noopener noreferrer">WhatsApp</a><a href="https://app.holu.pro" target="_blank" rel="noopener noreferrer">Entrar a mi cuenta</a></div>

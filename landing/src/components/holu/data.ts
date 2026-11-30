@@ -65,3 +65,18 @@ export const STEPS: Step[] = [
     alt: "Cuenta de la mesa en HOLU: subtotal $25.800, servicio 10% y total $28.380",
   },
 ];
+
+/** De dolor a solución: lo que pasa hoy en un salón sin sistema y lo que cambia con HOLU. Sin cifras inventadas. */
+export const BEFORE_AFTER: { before: string; after: string }[] = [
+  { before: "El cliente espera a que lo atiendan para poder pedir.", after: "Escanea el QR, mira la carta con fotos y pide cuando quiere." },
+  { before: "La comanda se anota a mano y a veces se lee mal.", after: "El pedido llega a cocina ordenado, con las notas de cada plato." },
+  { before: "En cocina nadie sabe qué viene después ni qué está listo.", after: "Pantalla de cocina en vivo: recibido, preparando y listo." },
+  { before: "La cuenta tarda y se divide con la calculadora del celular.", after: "Cuenta lista, propina sugerida y división entre personas en segundos." },
+];
+
+export const GAINS: { title: string; text: string }[] = [
+  { title: "Tu equipo atiende, no anota", text: "El cliente arma su propio pedido, y tus camareros se dedican a lo que importa: el servicio." },
+  { title: "Menos errores de comanda", text: "Lo que pide el cliente es lo que lee la cocina, con sus notas: sin cebolla, punto de la carne." },
+  { title: "Cobras más rápido", text: "Cuenta, propina, división y boleta electrónica en el mismo lugar, sin pasar por papeles." },
+  { title: "Tu carta, siempre al día", text: "Cambias precios, fotos y disponibilidad al instante, y se actualiza en todas las mesas." },
+];
