@@ -1,12 +1,14 @@
 FROM node:20-alpine AS deps
 WORKDIR /app
-COPY landing/package.json ./
-RUN npm install
+COPY landing/package.json landing/package-lock.json ./
+RUN npm ci
 
 FROM node:20-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
-ARG CACHEBUST=1
+# EasyPanel pasa GIT_SHA en cada deploy: si cambia el commit, se reconstruye solo.
+ARG GIT_SHA=""
+ENV GIT_SHA=$GIT_SHA
 COPY landing/ .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
@@ -17,7 +19,11 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV HOSTNAME=0.0.0.0
 ENV PORT=3000
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
+# El modo standalone NO incluye public/: sin esta línea no se sirven fotos, videos,
+# logos, platos ni og.jpg.
+COPY --from=builder --chown=node:node /app/.next/standalone ./
+COPY --from=builder --chown=node:node /app/.next/static ./.next/static
+COPY --from=builder --chown=node:node /app/public ./public
+USER node
 EXPOSE 3000
 CMD ["node", "server.js"]
