@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Landing from "@/components/Landing";
+import Landing from "@/components/holu/Landing";
 
 import { faqs } from "@/lib/faqs";
 
@@ -57,13 +57,22 @@ const jsonLd = [
     inLanguage: "es-CL",
     description: DESCRIPTION,
     url: "https://holu.pro",
-    offers: {
-      "@type": "Offer",
-      price: "19990",
-      priceCurrency: "CLP",
-      availability: "https://schema.org/InStock",
-      description: "Plan completo mensual, con 30 días gratis al registrarte",
-    },
+    offers: [
+      {
+        "@type": "Offer",
+        price: "14900",
+        priceCurrency: "CLP",
+        availability: "https://schema.org/InStock",
+        description: "Plan completo mensual, con 30 días gratis al registrarte",
+      },
+      {
+        "@type": "Offer",
+        price: "142800",
+        priceCurrency: "CLP",
+        availability: "https://schema.org/InStock",
+        description: "Plan completo anual: equivale a $11.900 al mes",
+      },
+    ],
     featureList: [
       "Carta digital QR por mesa, con fotos y alérgenos",
       "Pedidos en tiempo real con notas por plato",
@@ -81,14 +90,12 @@ const jsonLd = [
 ];
 
 export default function Page() {
-  const n8nBase = process.env.N8N_WEBHOOK_BASE_URL ?? "";
-  const adminUrl = process.env.ADMIN_URL ?? "";
   return (
     <>
       {jsonLd.map((d) => (
         <script key={d["@type"]} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(d) }} />
       ))}
-      <Landing n8nBase={n8nBase} adminUrl={adminUrl} />
+      <Landing />
     </>
   );
 }
