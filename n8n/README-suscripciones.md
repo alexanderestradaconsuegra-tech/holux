@@ -86,10 +86,10 @@ correcto, no hay que tocarlo.
 
 ## 4. Precio
 
-Un solo plan, un solo precio: **$19.990 CLP/mes** (anual: $199.900 CLP, dos
-meses gratis). Vive hardcodeado en `Prepare Signup` y `Prepare Resubscription`
+Un solo plan, un solo precio: **$14.900 CLP/mes** (anual: $142.800 CLP, equivale a $11.900 al mes, ahorra
+$36.000 al año). Vive hardcodeado en `Prepare Signup` y `Prepare Resubscription`
 de este workflow — ahí es donde se cobra de verdad — y se muestra (no cobra)
-en `admin.jsx` (`PLAN_PRICE`) y `landing/src/components/Landing.tsx` (`PLAN`).
+en `admin.jsx` (`PLAN_PRICE`) y `landing/src/components/holu/data.ts` (`PLAN`).
 Si cambias el precio, cambia los tres lugares.
 
 ## 5. Probar sin cobrar de verdad

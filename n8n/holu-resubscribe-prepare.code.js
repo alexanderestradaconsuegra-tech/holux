@@ -29,7 +29,7 @@ if (!/^[^@]+@[^@]+\.[^@]+$/.test(payer_email)) throw new Error('Invalid email ad
 
 // Un solo plan, un solo precio - nunca lo manda el navegador. La URL de
 // retorno tampoco: es siempre el panel.
-const amount = 19990;
+const amount = 14900;
 
 return [{ json: {
   restaurant_id,

@@ -7,7 +7,7 @@ token global compartido) y aislamiento por `restaurant_id` vía RLS.
 
 ## Alcance del producto (nov. 2026)
 
-- **Plan básico** ($19.990/mes, el que se vende en `landing/` a cualquier restaurante):
+- **Plan básico** ($14.900/mes, o $11.900/mes pagando el año: $142.800; el que se vende en `landing/` a cualquier restaurante):
   **Carta QR, Cocina y Administración** (que incluye caja, equipo con PIN, toma de pedidos del
   camarero, venta de mostrador y boleta electrónica). Nada de delivery, agente de WhatsApp ni
   **kiosco** en este plan — fue así a propósito, no es un olvido. El kiosco (`kiosco.jsx`,
@@ -34,7 +34,7 @@ token global compartido) y aislamiento por `restaurant_id` vía RLS.
 - Antes de escribir copy nuevo para `landing/`, revisar: español latino neutro (nada de
   voseo argentino — "tú", no "vos"), no nombrar marcas de la competencia, y que el precio
   mostrado coincida con lo que realmente cobra el n8n de suscripciones (son dos cosas
-  separadas a propósito, ver el comentario arriba de `PLAN` en `Landing.tsx`).
+  separadas a propósito, ver el comentario arriba de `PLAN` en `landing/src/components/holu/data.ts`).
 
 ## Caja y cobro (nov. 2026)
 

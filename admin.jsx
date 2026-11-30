@@ -3692,7 +3692,7 @@ function PinGate({ onAuth, onBack }) {
 // El precio vive acá solo para mostrarse. El monto que se cobra de verdad lo
 // decide el nodo "Prepare Resubscription" en n8n, así que una página alterada
 // no puede suscribir un restaurante por un peso.
-const PLAN_PRICE = 19990;
+const PLAN_PRICE = 14900;
 const PLAN_BLURB = "Todo incluido: carta QR, cocina y administración (caja, equipo y boleta).";
 
 function TrialBlockedScreen({ restaurantName, onActivate, ownerEmail, subscriptionStatus, accessToken }) {
