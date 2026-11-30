@@ -13,6 +13,15 @@
   y se compartan solas en mesa, kiosco y delivery, porque las tres leen `menu_items.image_url`. Una foto
   subida al demo se pierde en el siguiente reseteo (cada 30 min).
 
+- **Login y contraseñas del panel (30 nov.)**: foto de fondo, tarjeta de vidrio, ojito, "¿Olvidaste tu
+  contraseña?" (`/auth/v1/recover`), pantalla de clave nueva desde el enlace del correo y "Cambiar
+  contraseña" en Ajustes. Las reglas de clave (mín. 8, letras + números, nada común/secuencial) viven en
+  `passwordIssues()` de `admin.jsx` y son ayuda de pantalla. **Falta en el panel de Supabase (Authentication)**:
+  1) URL Configuration → Redirect URLs: agregar el dominio del panel (si no, el enlace del correo cae en la
+  landing); 2) Sign In / Providers → Email: largo mínimo 8 y exigir letras+números; 3) activar *Leaked
+  password protection* (el advisor la marca desactivada; requiere plan Pro); 4) SMTP propio (el de Supabase
+  por defecto limita a pocos correos por hora y el aviso de "recuperar" puede no llegar).
+
 - **Landing (25 nov.)**: sin plan A Medida, con copy de venta, 4 videos del sistema real y carta con platos
   ilustrados. Pendiente tuyo: fotos reales de platos (`landing/public/platos/<nombre>.jpg` reemplaza la
   ilustración sola), videos con voz si quieres (mismo nombre en `landing/public/videos/`), y revisar que la

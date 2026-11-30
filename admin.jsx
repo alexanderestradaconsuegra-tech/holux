@@ -346,6 +346,103 @@ const supaSignIn = async (email, password) => {
   };
 };
 
+// ── Contraseñas ──────────────────────────────────────────────────────────────
+// Estas reglas solo se aplican al CREAR o CAMBIAR una clave (no al entrar: hay cuentas con
+// claves anteriores). Son ayuda de pantalla: el piso real lo pone Supabase Auth.
+const PASSWORD_MIN = 8;
+const PASSWORD_MAX = 72; // bcrypt ignora lo que pase de 72 bytes
+const COMMON_PASSWORDS = new Set([
+  "12345678", "123456789", "1234567890", "87654321", "11111111", "00000000", "12341234", "1q2w3e4r", "1q2w3e4r5t",
+  "qwertyui", "qwerty123", "qwertyuiop", "asdfghjk", "asdf1234", "zxcvbnm1", "abcd1234", "abc12345", "abcdefgh",
+  "password", "password1", "password12", "password123", "passw0rd", "contrasena", "contrasena1", "contrasena123",
+  "contraseña", "contraseña1", "contraseña123", "admin123", "admin1234", "administrador", "bienvenido", "bienvenido1",
+  "iloveyou1", "holu1234", "holu12345", "holu2026", "restaurante", "restaurante1", "restaurant1", "mirestaurante",
+  "chile1234", "santiago1", "colocolo1", "123123123", "987654321", "123456abc", "a1234567", "a12345678",
+]);
+const COMMON_WORDS = ["password", "contrasena", "contraseña", "admin", "administrador", "qwerty", "restaurante", "holu", "chile", "santiago", "bienvenido", "usuario", "clave"];
+
+const isSequential = (s) => {
+  if (s.length < 4) return false;
+  let up = true, down = true;
+  for (let i = 1; i < s.length; i++) {
+    const d = s.charCodeAt(i) - s.charCodeAt(i - 1);
+    if (d !== 1) up = false;
+    if (d !== -1) down = false;
+  }
+  return up || down;
+};
+
+// Lista de lo que falta; vacía = clave aceptable.
+const passwordIssues = (pw, email = "") => {
+  const out = [];
+  const lower = pw.toLowerCase();
+  if (pw.length < PASSWORD_MIN) out.push(`Mínimo ${PASSWORD_MIN} caracteres`);
+  if (pw.length > PASSWORD_MAX) out.push(`Máximo ${PASSWORD_MAX} caracteres`);
+  if (!/[a-zA-ZñÑáéíóúÁÉÍÓÚ]/.test(pw) || !/\d/.test(pw)) out.push("Combina letras y números");
+  if (pw.length >= PASSWORD_MIN) {
+    const words = lower.replace(/[^a-zñáéíóú]+/g, "");
+    const local = String(email).split("@")[0].toLowerCase();
+    if (COMMON_PASSWORDS.has(lower) || COMMON_WORDS.includes(words)) out.push("Es una clave muy común");
+    else if (new Set(lower).size < 4 || /^(.)\1+$/.test(lower) || isSequential(lower) || /^(.{1,3})\1{2,}$/.test(lower)) out.push("Evita repeticiones o secuencias (1111, abcd, 1234)");
+    else if (local.length >= 4 && lower.includes(local)) out.push("No uses tu correo dentro de la clave");
+  }
+  return out;
+};
+
+// 0 a 4 para la barrita. Solo cuenta si ya cumple las reglas.
+const passwordStrength = (pw, email = "") => {
+  if (!pw || passwordIssues(pw, email).length) return pw ? 1 : 0;
+  let s = 2;
+  if (pw.length >= 11) s++;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw) && (/[^a-zA-Z0-9]/.test(pw) || pw.length >= 14)) s++;
+  return Math.min(4, s);
+};
+
+const authHeaders = (token) => ({ apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) });
+
+// "Olvidé mi contraseña": Supabase manda un correo con un enlace de un solo uso que vuelve a este
+// panel con el token en el hash (#access_token=…&type=recovery). Nunca revela si el correo existe.
+const supaRecover = async (email) => {
+  const redirect = encodeURIComponent(`${window.location.origin}/`);
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/recover?redirect_to=${redirect}`, {
+    method: "POST", headers: authHeaders(), body: JSON.stringify({ email: email.trim().toLowerCase() }),
+  });
+  if (res.status === 429) throw new Error("Pediste varios enlaces seguidos. Espera un minuto e inténtalo de nuevo.");
+  if (res.status >= 500) throw new Error("No pudimos enviar el correo ahora. Inténtalo en unos minutos.");
+};
+
+const supaUpdatePassword = async (token, password) => {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, { method: "PUT", headers: authHeaders(token), body: JSON.stringify({ password }) });
+  if (res.ok) return;
+  const data = await res.json().catch(() => ({}));
+  const code = data.error_code || data.code || "";
+  if (code === "same_password") throw new Error("Elige una contraseña distinta a la actual.");
+  if (code === "weak_password") throw new Error("Esa contraseña es muy débil. Usa una más larga y menos común.");
+  if (res.status === 401 || code === "session_not_found" || code === "bad_jwt") throw new Error("El enlace venció o ya se usó. Pide uno nuevo.");
+  throw new Error(data.msg || data.message || "No se pudo cambiar la contraseña.");
+};
+
+// Se lee UNA vez al cargar la página y se limpia el hash, para que el token no quede en la barra
+// de direcciones ni en el historial.
+const readRecoveryHash = () => {
+  try {
+    if (typeof window === "undefined" || !window.location.hash.includes("type=recovery") && !window.location.hash.includes("error_code=")) return null;
+    const p = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    if (p.get("type") === "recovery" && p.get("access_token")) return { token: p.get("access_token") };
+    if (p.get("error")) return { error: true };
+  } catch {}
+  return null;
+};
+const INITIAL_RECOVERY = readRecoveryHash();
+// Aviso que sobrevive a una recarga ("contraseña actualizada") o enlace de correo vencido. Se lee una
+// sola vez, a nivel de módulo: dentro del componente, React en desarrollo corre el inicializador dos veces.
+const readFlash = () => {
+  try { const f = sessionStorage.getItem("holu:flash"); if (f) { sessionStorage.removeItem("holu:flash"); return f; } } catch {}
+  return "";
+};
+const INITIAL_NOTICE = readFlash() || (INITIAL_RECOVERY?.error ? "El enlace venció o ya se usó. Entra a «Administrador» y pide uno nuevo con «¿Olvidaste tu contraseña?»." : "");
+
 const STATUS_UI = { received: "Recibido", prep: "Preparando", preparing: "Preparando", plating: "Listo para servir", ready: "Listo para servir", served: "Servido", pending: "Pendiente" };
 const STATUS_DB = { "Recibido": "received", "Preparando": "prep", "Listo para servir": "plating", "Servido": "served" };
 
@@ -3305,7 +3402,45 @@ function BoletasDelDia({ authToken, isAdmin }) {
   </div>;
 }
 
-function SettingsView({ state, role, onRestaurantNameChange, onDeliveryEnabledChange }) {
+// Cambiar la contraseña desde Ajustes. La cuenta nueva recibe una clave temporal por correo: aquí el
+// dueño la cambia por una propia. Se comprueba la actual (entrando de nuevo) antes de guardar la nueva.
+function ChangePasswordPanel({ email }) {
+  const [cur, setCur] = useState("");
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const issues = passwordIssues(pw, email);
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!email || issues.length || pw !== pw2) return;
+    setBusy(true); setMsg(null);
+    try {
+      let fresh;
+      try { fresh = await supaSignIn(email, cur); } catch { throw new Error("La contraseña actual no es correcta."); }
+      await supaUpdatePassword(fresh.access_token, pw);
+      setCur(""); setPw(""); setPw2("");
+      setMsg({ ok: true, text: "Contraseña actualizada." });
+    } catch (err) { setMsg({ ok: false, text: err.message }); }
+    setBusy(false);
+  };
+  return (
+    <div className="panel" style={{ marginBottom: 14 }}>
+      <style>{AUTH_CSS}</style>
+      <div className="panel-head"><h2>Contraseña</h2><span className="badge">Seguridad</span></div>
+      <p style={{ margin: "0 0 12px", color: "var(--muted)", fontSize: 13 }}>Si entraste con la clave temporal del correo de bienvenida, cámbiala por una propia.</p>
+      <form onSubmit={submit} style={{ display: "grid", gap: 12, maxWidth: 380 }}>
+        <PasswordField id="cp-cur" label="Contraseña actual" value={cur} onChange={setCur} />
+        <div><PasswordField id="cp-new" label="Nueva contraseña" value={pw} onChange={setPw} placeholder="Mínimo 8 caracteres" autoComplete="new-password" /><PasswordHints value={pw} email={email} /></div>
+        <div><PasswordField id="cp-new2" label="Repite la nueva" value={pw2} onChange={setPw2} placeholder="Escríbela otra vez" autoComplete="new-password" />{pw2 && pw !== pw2 && <div role="alert" style={{ color: "var(--red2)", fontSize: 12, marginTop: 6 }}>No coinciden.</div>}</div>
+        {msg && <div role={msg.ok ? "status" : "alert"} className={`auth-msg ${msg.ok ? "ok" : "err"}`}>{msg.text}</div>}
+        <button className="btn primary" type="submit" disabled={busy || !cur || issues.length > 0 || pw !== pw2} style={{ justifySelf: "start" }}>{busy ? "Guardando..." : "Cambiar contraseña"}</button>
+      </form>
+    </div>
+  );
+}
+
+function SettingsView({ state, role, canChangePassword = false, accountEmail = "", onRestaurantNameChange, onDeliveryEnabledChange }) {
   const authToken = state?.authToken;
   const [restaurant, setRestaurant] = useState({ ...RESTAURANT, concept: "", googleReviewUrl: "", logoUrl: "", coverUrl: "" });
   const [delivery, setDelivery] = useState({ enabled: false, fee: "", min_order: "", zones: "", eta_minutes: "", origin_address: "", origin_lat: null, origin_lng: null, radius_km: "" });
@@ -3470,15 +3605,98 @@ function SettingsView({ state, role, onRestaurantNameChange, onDeliveryEnabledCh
     </div>
   )}
 </>
-</div></div><div className="two"><div className="panel print-target"><div className="panel-head"><h2>Preview ticket moderno</h2><span className="badge">80mm</span></div><ReceiptPreview receiptConfig={receiptConfig} restaurant={restaurant} /></div><div className="panel"><div className="panel-head"><h2>Permisos por rol</h2><span className="badge">Referencia</span></div><p style={{margin:"0 0 14px",color:"var(--muted)"}}>Qué puede ver y hacer cada rol dentro del sistema.</p><table className="permission-table"><thead><tr><th>Módulo</th><th>Admin</th><th>Camarero</th><th>Cocina</th><th>Caja</th></tr></thead><tbody>{PERMISSIONS.map((p)=><tr key={p.module}><td>{p.module}</td><td className={p.admin?"permission-ok":"permission-no"}>{p.admin?"Sí":"No"}</td><td className={p.camarero?"permission-ok":"permission-no"}>{p.camarero?"Sí":"No"}</td><td className={p.cocina?"permission-ok":"permission-no"}>{p.cocina?"Sí":"No"}</td><td className={p.caja?"permission-ok":"permission-no"}>{p.caja?"Sí":"No"}</td></tr>)}</tbody></table></div></div></div>;
+</div></div>{canChangePassword && accountEmail && <ChangePasswordPanel email={accountEmail} />}<div className="two"><div className="panel print-target"><div className="panel-head"><h2>Preview ticket moderno</h2><span className="badge">80mm</span></div><ReceiptPreview receiptConfig={receiptConfig} restaurant={restaurant} /></div><div className="panel"><div className="panel-head"><h2>Permisos por rol</h2><span className="badge">Referencia</span></div><p style={{margin:"0 0 14px",color:"var(--muted)"}}>Qué puede ver y hacer cada rol dentro del sistema.</p><table className="permission-table"><thead><tr><th>Módulo</th><th>Admin</th><th>Camarero</th><th>Cocina</th><th>Caja</th></tr></thead><tbody>{PERMISSIONS.map((p)=><tr key={p.module}><td>{p.module}</td><td className={p.admin?"permission-ok":"permission-no"}>{p.admin?"Sí":"No"}</td><td className={p.camarero?"permission-ok":"permission-no"}>{p.camarero?"Sí":"No"}</td><td className={p.cocina?"permission-ok":"permission-no"}>{p.cocina?"Sí":"No"}</td><td className={p.caja?"permission-ok":"permission-no"}>{p.caja?"Sí":"No"}</td></tr>)}</tbody></table></div></div></div>;
+}
+
+// ── Pantallas de acceso ──────────────────────────────────────────────────────
+// Foto de fondo + tarjeta de vidrio. Siempre en oscuro (la foto es nocturna), sin importar el tema.
+const AUTH_CSS = `
+.auth-shell{--text:#fff7ed;--muted:#d6c8b8;--dim:#b8a995;--line:rgba(255,255,255,.22);--surface-rgb:255,255,255;--red2:#fca5a5;--gold2:#f7d37b;color:var(--text);min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(180deg,rgba(7,6,4,.36),rgba(7,6,4,.72)),url('/login-bg.webp') center/cover no-repeat #070604;position:relative}
+.auth-card{width:min(400px,100%);padding:28px 24px 24px;border-radius:26px;background:rgba(22,17,12,.46);border:1px solid rgba(255,255,255,.2);box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.2);-webkit-backdrop-filter:blur(22px) saturate(1.35);backdrop-filter:blur(22px) saturate(1.35);display:flex;flex-direction:column;gap:16px}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.auth-card{background:rgba(22,17,12,.86)}}
+.auth-card .brand-slot{display:flex;justify-content:center;margin-bottom:4px}
+.auth-card h1{margin:0;font-size:19px;font-weight:800;text-align:center}
+.auth-card .lead{margin:0;color:var(--muted);font-size:13.5px;line-height:1.55;text-align:center}
+.auth-card .input{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.22);color:#fff7ed}
+.auth-card .input::placeholder{color:rgba(255,247,237,.45)}
+.auth-card .input:focus{border-color:#f7d37b;box-shadow:0 0 0 3px rgba(247,211,123,.2)}
+.auth-card .field label{color:var(--muted)}
+.auth-pw{position:relative}.auth-pw .input{padding-right:48px}
+.auth-eye{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:11px;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.auth-eye:hover{color:var(--text);background:rgba(128,128,128,.18)}.auth-eye:focus-visible,.auth-link:focus-visible{outline:2px solid #f7d37b;outline-offset:2px}
+.auth-link{background:none;border:0;padding:4px 2px;color:var(--gold2);font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none;text-align:center}
+.auth-link.quiet{color:var(--dim);font-weight:500}
+.auth-msg{border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.5;text-align:center}
+.auth-msg.err{background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.4);color:#fecaca}
+.auth-msg.ok{background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.4);color:#a7f3d0}
+.pw-meter{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}.pw-meter i{height:5px;border-radius:9px;background:rgba(255,255,255,.16)}
+.pw-rules{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:3px;font-size:12px;color:var(--muted)}.pw-rules li.ok{color:#6ee7b7}
+.pin-key{width:72px;height:72px;border-radius:18px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.09);color:#fff7ed;font-size:24px;font-weight:700;cursor:pointer}
+.pin-key:hover:not(:disabled){background:rgba(255,255,255,.16)}.pin-key:disabled{background:transparent;border-color:transparent;cursor:default}
+@media (max-width:420px){.auth-card{padding:24px 18px 20px}}
+`;
+
+function AuthShell({ children }) {
+  return (
+    <div className="auth-shell">
+      <style>{CSS}</style>
+      <style>{AUTH_CSS}</style>
+      <main className="auth-card">{children}</main>
+    </div>
+  );
+}
+
+const EyeIcon = ({ off }) => off
+  ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24M1 1l22 22" /></svg>
+  : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>;
+
+// Campo de clave con ojito para verla. `id` enlaza la etiqueta (accesibilidad).
+function PasswordField({ id, label, value, onChange, placeholder = "••••••••", autoComplete = "current-password", autoFocus = false }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <div className="auth-pw">
+        <input id={id} className="input" type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder} autoComplete={autoComplete} autoFocus={autoFocus} required
+          autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+        <button type="button" className="auth-eye" onClick={() => setShow((s) => !s)} aria-pressed={show}
+          aria-label={show ? "Ocultar contraseña" : "Mostrar contraseña"} title={show ? "Ocultar contraseña" : "Mostrar contraseña"}>
+          <EyeIcon off={show} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Barrita de fuerza + lista de lo que falta. Usada al crear o cambiar la clave.
+function PasswordHints({ value, email }) {
+  const issues = passwordIssues(value, email);
+  const score = passwordStrength(value, email);
+  const colors = ["", "#ef4444", "#f59e0b", "#84cc16", "#34d399"];
+  const labels = ["", "Débil", "Aceptable", "Buena", "Fuerte"];
+  const rules = [
+    [`Mínimo ${PASSWORD_MIN} caracteres`, value.length >= PASSWORD_MIN],
+    ["Letras y números", /[a-zA-ZñÑáéíóúÁÉÍÓÚ]/.test(value) && /\d/.test(value)],
+    ["Nada fácil de adivinar (1234, abcd, «password», tu correo)", value.length >= PASSWORD_MIN && !issues.some((i) => /común|repeticiones|correo/.test(i))],
+  ];
+  return (
+    <div aria-live="polite">
+      <div className="pw-meter" aria-hidden="true">{[1, 2, 3, 4].map((n) => <i key={n} style={score >= n ? { background: colors[score] } : undefined} />)}</div>
+      <div style={{ fontSize: 12, marginTop: 5, color: score ? colors[score] : "var(--dim)", minHeight: 16 }}>{score ? `Seguridad: ${labels[score]}` : ""}</div>
+      <ul className="pw-rules">{rules.map(([t, ok]) => <li key={t} className={ok ? "ok" : ""}>{ok ? "✓" : "○"} {t}</li>)}</ul>
+    </div>
+  );
 }
 
 function SessionLogin({ onAuth, onBack }) {
+  const [view, setView] = useState("login"); // login | forgot | sent
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [done, setDone] = useState("");
+
+  const go = (v) => { setView(v); setError(""); setLoading(false); };
 
   const submitLogin = async (e) => {
     e.preventDefault();
@@ -3487,48 +3705,112 @@ function SessionLogin({ onAuth, onBack }) {
     catch (err) { setError(err.message); setLoading(false); }
   };
 
-  // This screen only signs people in. Accounts are created from the landing
-  // form (free 30-day trial, email confirmation required); there is no open demo.
+  const submitForgot = async (e) => {
+    e.preventDefault();
+    setLoading(true); setError("");
+    try { await supaRecover(email); go("sent"); }
+    catch (err) { setError(err.message); setLoading(false); }
+  };
 
-  const base = { minHeight:"100vh", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", background:"var(--bg)", gap:24, padding:20 };
-  const brand = <BrandMark size={64} sub="BACKOFFICE" />;
-
+  // Esta pantalla solo inicia sesión. Las cuentas se crean desde el formulario de la landing
+  // (prueba gratis de 30 días, con confirmación de correo); no hay demo abierta.
   return (
-    <div style={base}>
-      <style>{CSS}</style>
-      {brand}
-      {done && <div style={{ background:"rgba(52,211,153,.12)", border:"1px solid rgba(52,211,153,.3)", borderRadius:12, padding:"12px 16px", color:"#6ee7b7", fontSize:13, textAlign:"center", maxWidth:340 }}>{done}</div>}
-      <form onSubmit={submitLogin} style={{ width:"min(380px,100%)", display:"flex", flexDirection:"column", gap:12 }}>
-        <div className="field"><label>Correo del restaurante</label><input className="input" type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="admin@mirestaurante.cl" required autoFocus /></div>
-        <div className="field"><label>Contraseña</label><input className="input" type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="••••••••" required /></div>
-        {error && <div style={{ color:"var(--red2)", fontSize:13, textAlign:"center", padding:"6px 0" }}>{error}</div>}
-        <button className="btn primary" type="submit" disabled={loading} style={{ marginTop:4 }}>{loading ? "Verificando..." : "Ingresar"}</button>
-      </form>
-      {onBack && <button onClick={onBack} style={{ background:"none", border:"none", color:"var(--dim)", cursor:"pointer", fontSize:13, padding:0 }}>← Volver</button>}
-      <a href={`${LANDING_URL}#registro`} style={{ color:"var(--gold2)", fontSize:13, fontWeight:700, textDecoration:"none" }}>¿No tienes cuenta? Pruébalo 30 días gratis →</a>
-    </div>
+    <AuthShell>
+      <div className="brand-slot"><BrandMark size={58} sub="BACKOFFICE" /></div>
+
+      {view === "login" && (
+        <form onSubmit={submitLogin} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div className="field"><label htmlFor="login-email">Correo del restaurante</label><input id="login-email" className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@mirestaurante.cl" autoComplete="username" required autoFocus /></div>
+          <PasswordField id="login-pass" label="Contraseña" value={password} onChange={setPassword} />
+          {error && <div role="alert" className="auth-msg err">{error}</div>}
+          <button className="btn primary" type="submit" disabled={loading} style={{ marginTop: 2 }}>{loading ? "Verificando..." : "Ingresar"}</button>
+          <button type="button" className="auth-link" onClick={() => go("forgot")}>¿Olvidaste tu contraseña?</button>
+        </form>
+      )}
+
+      {view === "forgot" && (
+        <form onSubmit={submitForgot} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <h1>Recupera tu contraseña</h1>
+          <p className="lead">Escribe el correo de tu restaurante y te enviamos un enlace para elegir una nueva.</p>
+          <div className="field"><label htmlFor="forgot-email">Correo del restaurante</label><input id="forgot-email" className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@mirestaurante.cl" autoComplete="username" required autoFocus /></div>
+          {error && <div role="alert" className="auth-msg err">{error}</div>}
+          <button className="btn primary" type="submit" disabled={loading}>{loading ? "Enviando..." : "Enviarme el enlace"}</button>
+          <button type="button" className="auth-link quiet" onClick={() => go("login")}>← Volver a ingresar</button>
+        </form>
+      )}
+
+      {view === "sent" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <h1>Revisa tu correo</h1>
+          <div className="auth-msg ok" role="status">Si <b>{email.trim()}</b> tiene una cuenta, te enviamos un enlace para cambiar la contraseña. Vale por una hora y sirve una sola vez.</div>
+          <p className="lead">¿No llega? Mira en spam o correo no deseado. Por seguridad no te decimos si el correo existe.</p>
+          <button className="btn ghost" type="button" onClick={() => go("login")}>Volver a ingresar</button>
+        </div>
+      )}
+
+      {view === "login" && (
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, marginTop: 2 }}>
+          {onBack && <button type="button" className="auth-link quiet" onClick={onBack}>← Volver</button>}
+          <a className="auth-link" href={`${LANDING_URL}#registro`}>¿No tienes cuenta? Pruébalo 30 días gratis →</a>
+        </div>
+      )}
+    </AuthShell>
   );
 }
 
-function LoginEntry({ onAdminAuth, onStaffAuth, notice = "" }) {
+// Llegas aquí desde el enlace del correo ("Olvidé mi contraseña"). El token del enlace sirve solo
+// para poner la clave nueva; después se pide entrar normalmente.
+function ResetPassword({ token, onDone }) {
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const issues = passwordIssues(pw);
+  const mismatch = pw2.length > 0 && pw !== pw2;
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (issues.length || pw !== pw2) return;
+    setLoading(true); setError("");
+    try { await supaUpdatePassword(token, pw); onDone(); }
+    catch (err) { setError(err.message); setLoading(false); }
+  };
+
+  return (
+    <AuthShell>
+      <div className="brand-slot"><BrandMark size={58} sub="BACKOFFICE" /></div>
+      <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <h1>Elige tu nueva contraseña</h1>
+        <div>
+          <PasswordField id="new-pass" label="Nueva contraseña" value={pw} onChange={setPw} placeholder="Mínimo 8 caracteres" autoComplete="new-password" autoFocus />
+          <PasswordHints value={pw} />
+        </div>
+        <div>
+          <PasswordField id="new-pass2" label="Repite la contraseña" value={pw2} onChange={setPw2} placeholder="Escríbela otra vez" autoComplete="new-password" />
+          {mismatch && <div role="alert" style={{ color: "var(--red2)", fontSize: 12, marginTop: 6 }}>No coinciden.</div>}
+        </div>
+        {error && <div role="alert" className="auth-msg err">{error}</div>}
+        <button className="btn primary" type="submit" disabled={loading || issues.length > 0 || pw !== pw2}>{loading ? "Guardando..." : "Guardar contraseña"}</button>
+      </form>
+    </AuthShell>
+  );
+}
+
+function LoginEntry({ onAdminAuth, onStaffAuth, notice = "", noticeOk = false }) {
   const [mode, setMode] = useState(null);
   if (mode === "admin") return <SessionLogin onAuth={onAdminAuth} onBack={() => setMode(null)} />;
   if (mode === "employee") return <PinGate onAuth={onStaffAuth} onBack={() => setMode(null)} />;
   return (
-    <div style={{ minHeight:"100vh", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", background:"var(--bg)", gap:40, padding:20, position:"relative" }}>
-      <style>{CSS}</style>
-      <div style={{ position:"absolute", top:16, right:16 }}><ThemeToggle /></div>
-      <BrandMark size={70} sub="BACKOFFICE" />
-      <div style={{ display:"flex", flexDirection:"column", gap:14, width:"min(360px,100%)" }}>
-        {notice && <div role="alert" style={{ background:"rgba(239,68,68,.12)", border:"1px solid rgba(239,68,68,.3)", borderRadius:14, padding:"12px 14px", color:"#fca5a5", fontSize:13, lineHeight:1.5, textAlign:"center" }}>{notice}</div>}
-        <button className="btn primary" style={{ padding:"22px 0", fontSize:17, borderRadius:20, lineHeight:1.4 }} onClick={() => setMode("admin")}>
-          Administrador<br /><span style={{ fontSize:12, fontWeight:400, opacity:.7 }}>Correo y contraseña</span>
-        </button>
-        <button className="btn ghost" style={{ padding:"22px 0", fontSize:17, borderRadius:20, lineHeight:1.4 }} onClick={() => setMode("employee")}>
-          Soy empleado<br /><span style={{ fontSize:12, fontWeight:400, color:"var(--muted)" }}>Ingresa con tu PIN</span>
-        </button>
-      </div>
-    </div>
+    <AuthShell>
+      <div className="brand-slot"><BrandMark size={64} sub="BACKOFFICE" /></div>
+      {notice && <div role={noticeOk ? "status" : "alert"} className={`auth-msg ${noticeOk ? "ok" : "err"}`}>{notice}</div>}
+      <button className="btn primary" style={{ padding: "20px 0", fontSize: 17, borderRadius: 20, lineHeight: 1.4 }} onClick={() => setMode("admin")}>
+        Administrador<br /><span style={{ fontSize: 12, fontWeight: 400, opacity: .75 }}>Correo y contraseña</span>
+      </button>
+      <button className="btn ghost" style={{ padding: "20px 0", fontSize: 17, borderRadius: 20, lineHeight: 1.4, background: "rgba(255,255,255,.09)", border: "1px solid rgba(255,255,255,.22)", color: "#fff7ed" }} onClick={() => setMode("employee")}>
+        Soy empleado<br /><span style={{ fontSize: 12, fontWeight: 400, color: "var(--muted)" }}>Ingresa con tu PIN</span>
+      </button>
+    </AuthShell>
   );
 }
 
@@ -3584,28 +3866,24 @@ function PinGate({ onAuth, onBack }) {
   const handleDel = () => setDigits((d) => d.slice(0, -1));
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "var(--bg)", gap: 32 }}>
-      <style>{CSS}</style>
-      <img src="/holu-logo-128.png" alt="HOLU" style={{ height: 48, width: "auto" }} />
-      <div style={{ fontSize: 14, color: blocked ? "var(--red)" : "var(--muted)" }}>
+    <AuthShell>
+      <div className="brand-slot"><BrandMark size={52} /></div>
+      <div role="status" style={{ fontSize: 14, textAlign: "center", color: blocked ? "#fca5a5" : "var(--muted)" }}>
         {blocked ? "Demasiados intentos. Espera unos minutos." : "Ingresa tu PIN de empleado"}
       </div>
-      <div style={{ display: "flex", gap: 14 }}>
+      <div style={{ display: "flex", gap: 14, justifyContent: "center" }}>
         {[0,1,2,3].map((i) => (
-          <div key={i} style={{ width: 18, height: 18, borderRadius: "50%", background: digits.length > i ? (error ? "var(--red)" : "#6366f1") : "var(--line)", transition: "background .15s" }} />
+          <div key={i} style={{ width: 16, height: 16, borderRadius: "50%", background: digits.length > i ? (error ? "#ef4444" : "#f7d37b") : "rgba(255,255,255,.22)", transition: "background .15s" }} />
         ))}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 72px)", gap: 12, justifyContent: "center" }}>
         {["1","2","3","4","5","6","7","8","9","","0","⌫"].map((k, i) => (
-          <button key={i} onClick={() => k === "⌫" ? handleDel() : k ? handleDigit(k) : null}
-            style={{ width: 72, height: 72, borderRadius: 16, border: "none", fontSize: 24, fontWeight: 700, cursor: k ? "pointer" : "default", background: k ? "var(--panel2)" : "transparent", color: "var(--text)" }}>
-            {k}
-          </button>
+          <button key={i} type="button" className="pin-key" disabled={!k} aria-label={k === "⌫" ? "Borrar" : k || undefined} onClick={() => k === "⌫" ? handleDel() : k ? handleDigit(k) : null}>{k}</button>
         ))}
       </div>
-      {error && <div style={{ color: "var(--red)", fontSize: 13 }}>{error}</div>}
-      {onBack && <button onClick={onBack} style={{ background:"none", border:"none", color:"var(--dim)", cursor:"pointer", fontSize:13 }}>← Volver</button>}
-    </div>
+      {error && <div role="alert" className="auth-msg err">{error}</div>}
+      {onBack && <button type="button" className="auth-link quiet" onClick={onBack}>← Volver</button>}
+    </AuthShell>
   );
 }
 
@@ -3819,7 +4097,8 @@ export default function HoluAdmin() {
   const [deliveryEnabled, setDeliveryEnabled] = useState(false);
   const state = useBackofficeState(session?.access_token || null);
   const logoutRef = useRef(null);
-  const [loginNotice, setLoginNotice] = useState("");
+  const [loginNotice, setLoginNotice] = useState(INITIAL_NOTICE);
+  const [recovery, setRecovery] = useState(INITIAL_RECOVERY?.token ? INITIAL_RECOVERY : null);
 
   // Renovación de la sesión: el panel se queda abierto todo el turno y el token dura 1 hora.
   useEffect(() => {
@@ -3931,7 +4210,7 @@ export default function HoluAdmin() {
       case "menu": return <MenuView state={state} />;
       case "delivery": return <DeliveryView authToken={state.authToken} />;
       case "reviews": return <ReviewsView role={role} staffId={staffId} authToken={state.authToken} />;
-      case "settings": return <SettingsView state={state} role={role} onRestaurantNameChange={setRestaurantName} onDeliveryEnabledChange={setDeliveryEnabled} />;
+      case "settings": return <SettingsView state={state} role={role} canChangePassword={authed?.id === "a1"} accountEmail={session?.email || ""} onRestaurantNameChange={setRestaurantName} onDeliveryEnabledChange={setDeliveryEnabled} />;
       default: return <Dashboard role={role} staffId={staffId} state={state} onGoToCaja={() => setTab("sales")} />;
     }
   }, [safeTab, role, staffId, state]);
@@ -4005,7 +4284,16 @@ export default function HoluAdmin() {
   // Sin sesión de Supabase no hay panel: antes, si el token vencía y la página se recargaba, el
   // panel seguía abierto "como" el usuario pero hablando como anónimo (sin datos, sin poder
   // guardar nada y sin avisar).
-  if (!authed || !session?.access_token) return <LoginEntry notice={loginNotice} onAdminAuth={handleAdminAuth} onStaffAuth={handleStaffAuth} />;
+  // Enlace del correo "Olvidé mi contraseña": primero se elige la clave nueva, aunque haya otra sesión abierta.
+  if (recovery?.token) return <ResetPassword token={recovery.token} onDone={() => {
+    try {
+      localStorage.removeItem("holu:session"); sessionStorage.removeItem("holu:staff");
+      sessionStorage.setItem("holu:flash", "Contraseña actualizada. Ya puedes ingresar con la nueva.");
+    } catch {}
+    window.location.replace("/");
+  }} />;
+
+  if (!authed || !session?.access_token) return <LoginEntry notice={loginNotice} noticeOk={loginNotice.startsWith("Contraseña actualizada")} onAdminAuth={handleAdminAuth} onStaffAuth={handleStaffAuth} />;
 
   if (session && emailVerifiedAt === null) {
     return <EmailUnverifiedScreen restaurantName={restaurantName} ownerEmail={session?.email || ""} />;
