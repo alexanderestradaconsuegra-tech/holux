@@ -17,11 +17,6 @@ const Icons = {
   server: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><line x1="6" y1="7" x2="6.01" y2="7"/><line x1="6" y1="17" x2="6.01" y2="17"/></svg>,
 };
 
-const metrics = [
-  ["30 días", "gratis, sin tarjeta"],
-  ["$19.990", "al mes, todo incluido"],
-  ["3 en 1", "carta QR, cocina y administración"],
-];
 
 const benefits = [
   "Tus clientes piden solos desde el QR de la mesa: menos esperas y menos errores al tomar el pedido.",
@@ -162,31 +157,37 @@ const flow = [
   ["4", "Administración controla todo",       "Ventas, propinas, caja, cocina y operación conectados desde cualquier dispositivo."],
 ];
 
-const ORDERS = [
-  { id: "ORD-0042", mesa: "Mesa 5", items: "2 hamburguesas · 1 limonada", status: "Preparando", c: "#b3781c" },
-  { id: "ORD-0041", mesa: "Mesa 2", items: "1 pasta · 2 aguas",           status: "Listo ✓",    c: "#0f9d63" },
-  { id: "ORD-0040", mesa: "Mesa 7", items: "3 tacos · 1 cerveza",         status: "Servido",     c: "#2f6fe0" },
-  { id: "ORD-0039", mesa: "Mesa 1", items: "1 salmón · 1 vino tinto",     status: "Cobrado",     c: "#6b5c47" },
-];
-
-// Ciclo de vida del primer pedido en el mockup del hero: se anima solo,
-// mostrando cómo entra un pedido y cómo termina cobrado.
-const HERO_DEMO_STEPS = [
-  { status: "Nuevo pedido", c: "#2f6fe0" },
-  { status: "Preparando",   c: "#b3781c" },
-  { status: "Listo ✓",      c: "#0f9d63" },
-  { status: "Cobrado ✓",    c: "#6b5c47" },
-];
-
-const TABLES = [
-  { n: 1, s: "Libre",   bg: "rgba(36,26,12,.035)",  tc: "#8a7a63" },
-  { n: 2, s: "Activa",  bg: "rgba(179,120,28,.1)",  tc: "#b3781c" },
-  { n: 3, s: "Libre",   bg: "rgba(36,26,12,.035)",  tc: "#8a7a63" },
-  { n: 4, s: "Cuenta",  bg: "rgba(15,157,99,.09)",  tc: "#0f9d63" },
-  { n: 5, s: "Activa",  bg: "rgba(179,120,28,.1)",  tc: "#b3781c" },
-  { n: 6, s: "Libre",   bg: "rgba(36,26,12,.035)",  tc: "#8a7a63" },
-  { n: 7, s: "Activa",  bg: "rgba(179,120,28,.1)",  tc: "#b3781c" },
-  { n: 8, s: "Libre",   bg: "rgba(36,26,12,.035)",  tc: "#8a7a63" },
+// Hero: el viaje de un pedido de la Mesa 7, de la carta QR a cocina, camarero y caja.
+// Los platos y precios son los mismos de la carta de ejemplo (DISHES): 9.900 + 15.900 = 25.800.
+const HF_STEPS = 4;
+type HfTone = "idle" | "new" | "prep" | "done";
+const HF_TONE: Record<HfTone, { label: string; color: string }> = {
+  idle: { label: "En espera", color: "#a99f93" },
+  new:  { label: "Recibido",  color: "#8db3ff" },
+  prep: { label: "Preparando", color: "#f0d48d" },
+  done: { label: "Listo", color: "#34d399" },
+};
+const HF_CARDS = (step: number) => [
+  {
+    key: "cocina", title: "Cocina", hot: step >= 1 && step <= 2,
+    tone: (["idle", "new", "prep", "done"] as HfTone[])[step],
+    line1: step === 0 ? "Sin pedidos nuevos" : "ORD-0042 · Mesa 7",
+    line2: step === 0 ? "La pantalla está al día" : "1× Ceviche · 1× Lomo",
+  },
+  {
+    key: "camarero", title: "Camarero", hot: step === 1 || step === 3,
+    tone: (["idle", "new", "prep", "done"] as HfTone[])[step],
+    badge: step === 3 ? "Servir" : undefined,
+    line1: step === 0 ? "Sin llamados" : step === 3 ? "Llevar a Mesa 7" : "Mesa 7 hizo un pedido",
+    line2: step === 0 ? "Todo tranquilo en sala" : step === 3 ? "Pedido listo en cocina" : "Aviso en su celular",
+  },
+  {
+    key: "caja", title: "Caja", hot: step === 3,
+    tone: (step === 0 ? "idle" : step === 3 ? "done" : "new") as HfTone,
+    badge: step === 3 ? "Por cobrar" : step === 0 ? "Sin cuenta" : "Abierta",
+    line1: "Mesa 7",
+    line2: step === 0 ? "Cuenta $0" : "Cuenta $25.800",
+  },
 ];
 
 const WA = "https://wa.me/56992103974";
@@ -218,9 +219,9 @@ a{color:inherit;text-decoration:none}
 .btn.wa:active{transform:translateY(0) scale(.97);box-shadow:0 6px 16px rgba(37,211,102,.3)}
 
 .hero{position:relative;padding:80px 0 52px}
-.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
+.hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
 .eyebrow{color:var(--gold2);font-weight:600;letter-spacing:.12em;font-size:11px;text-transform:uppercase}
-.hero h1{font-size:clamp(46px,5.2vw,72px);font-weight:800;line-height:.95;letter-spacing:-.06em;margin:14px 0 18px;color:#fff;text-wrap:balance}
+.hero h1{font-size:clamp(36px,3.9vw,56px);font-weight:800;line-height:.95;letter-spacing:-.06em;margin:14px 0 18px;color:#fff;text-wrap:balance}
 .hero p{color:var(--muted);font-size:17px;line-height:1.75;max-width:520px}
 .cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
 .trust{display:flex;gap:18px;flex-wrap:wrap;margin-top:22px;color:var(--dim);font-size:13px;font-weight:500}
@@ -231,57 +232,29 @@ a{color:inherit;text-decoration:none}
 .metric b{display:block;font-size:28px;font-weight:700;color:var(--gold2);line-height:1}
 .metric span{display:block;color:var(--muted);margin-top:6px;line-height:1.4;font-size:13px}
 
-/* TABLET */
-.tablet-outer{display:flex;justify-content:center;align-items:flex-start;perspective:1600px}
-.tablet-frame{
-  position:relative;width:440px;
-  border-radius:38px;
-  background:linear-gradient(165deg,#56565a 0%,#28282c 40%,#1c1c1e 100%);
-  padding:18px 13px 22px;
-  box-shadow:
-    0 0 0 1px rgba(255,255,255,.1),
-    inset 0 1px 0 rgba(255,255,255,.16),
-    inset 0 -1px 0 rgba(0,0,0,.5),
-    inset 1px 0 0 rgba(255,255,255,.07),
-    inset -1px 0 0 rgba(0,0,0,.4),
-    0 60px 140px rgba(0,0,0,.72),
-    0 24px 48px rgba(0,0,0,.38);
-  transform:rotateY(-7deg) rotateX(3deg);
-}
-.tablet-camera{width:9px;height:9px;border-radius:50%;background:#0a0a0c;box-shadow:0 0 0 1.5px rgba(255,255,255,.08),inset 0 0 4px rgba(80,160,255,.35);margin:0 auto 10px}
-.tablet-home{width:72px;height:4px;border-radius:4px;background:rgba(255,255,255,.16);margin:10px auto 0}
-.tablet-screen{
-  --ts-bg:#f8f2e4;--ts-panel:rgba(36,26,12,.04);--ts-line:rgba(36,26,12,.09);
-  --ts-text:#241a0c;--ts-muted:#6b5c47;--ts-dim:#8a7a63;--ts-gold:#b3781c;--ts-gold2:#8a5a12;
-  border-radius:24px;background:var(--ts-bg);color:var(--ts-text);overflow:hidden;border:1px solid rgba(0,0,0,.12)
-}
-.tablet-btn-right{position:absolute;right:-3px;top:110px;width:3px;height:52px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,#3a3a3c,#2a2a2c);box-shadow:2px 0 4px rgba(0,0,0,.4)}
-.tablet-btn-vol1{position:absolute;left:-3px;top:100px;width:3px;height:38px;border-radius:3px 0 0 3px;background:linear-gradient(180deg,#3a3a3c,#2a2a2c);box-shadow:-2px 0 4px rgba(0,0,0,.4)}
-.tablet-btn-vol2{position:absolute;left:-3px;top:148px;width:3px;height:38px;border-radius:3px 0 0 3px;background:linear-gradient(180deg,#3a3a3c,#2a2a2c);box-shadow:-2px 0 4px rgba(0,0,0,.4)}
-.tab-topbar{background:linear-gradient(135deg,#fffaf0,#f1e1bd);padding:14px 16px 12px;border-bottom:1px solid var(--ts-line)}
-.tab-topbar-row{display:flex;justify-content:space-between;align-items:center}
-.tab-brand{font-size:15px;font-weight:700;letter-spacing:-.04em;color:var(--ts-text)}
-.tab-live{font-size:10px;color:#0a7a4c;background:rgba(15,157,99,.12);border:1px solid rgba(15,157,99,.24);border-radius:999px;padding:4px 9px;font-weight:600;animation:pulse 2.4s infinite}
-.tab-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
-.tab-stat{background:var(--ts-panel);border:1px solid var(--ts-line);border-radius:10px;padding:8px 10px}
-.tab-stat b{display:block;font-size:15px;font-weight:700;color:var(--ts-gold2);line-height:1}
-.tab-stat span{display:block;font-size:10px;color:var(--ts-muted);margin-top:3px}
-.tab-section{padding:12px 14px}
-.tab-label{font-size:10px;color:var(--ts-gold);letter-spacing:.1em;text-transform:uppercase;font-weight:600;margin-bottom:8px}
-.tab-order{display:flex;justify-content:space-between;align-items:center;padding:9px 11px;border-radius:10px;background:var(--ts-panel);border:1px solid var(--ts-line);margin-bottom:5px}
-.tab-order-info b{font-size:12px;font-weight:600;display:block;color:var(--ts-text)}
-.tab-order-info span{font-size:10px;color:var(--ts-muted);display:block;margin-top:2px}
-.tab-badge{font-size:10px;border-radius:999px;padding:3px 8px;font-weight:600;white-space:nowrap}
-.tab-tables{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
-.tab-table{border:1px solid var(--ts-line);border-radius:9px;padding:7px 4px;text-align:center}
-.tab-table b{display:block;font-size:13px;font-weight:700;line-height:1;color:var(--ts-text)}
-.tab-table span{display:block;font-size:9px;margin-top:3px}
-.tab-footer{padding:10px 14px;border-top:1px solid var(--ts-line);display:flex;gap:6px}
-.tab-footbtn{flex:1;border-radius:10px;padding:9px 6px;font-size:11px;font-weight:600;text-align:center;cursor:pointer;border:1px solid var(--ts-line);background:var(--ts-panel);color:var(--ts-muted)}
-.tab-footbtn.active{background:linear-gradient(135deg,rgba(179,120,28,.2),rgba(255,255,255,.5));border-color:rgba(179,120,28,.32);color:var(--ts-gold2)}
-.tab-order.demo-live{animation:tabOrderIn .45s ease,tabOrderFlash 1.4s ease}
-@keyframes tabOrderIn{0%{opacity:0;transform:translateY(-5px)}100%{opacity:1;transform:translateY(0)}}
-@keyframes tabOrderFlash{0%{background:rgba(179,120,28,.22)}100%{background:var(--ts-panel)}}
+/* HERO FLOW: carta QR conectada con cocina, camarero y caja */
+.hf{position:relative;width:100%;max-width:560px;margin:0 auto}
+.hf-photo{position:relative;border-radius:24px;overflow:hidden;aspect-ratio:1.11;background:#0c0905;box-shadow:0 40px 100px rgba(0,0,0,.6),0 0 0 1px rgba(240,212,141,.1);--cl:.16;--cw:.74}
+.hf-stack{position:absolute;top:0;height:100%;left:calc(var(--cl) / var(--cw) * -100%);width:calc(100% / var(--cw))}
+.hf-stack img{position:absolute;display:block;max-width:none}
+.hf-base{left:0;top:0;width:100%;height:100%;object-fit:cover}
+.hf-screen{left:49.22%;top:7.91%;width:22.14%;height:64.84%;transition:opacity .6s ease}
+.hf-screen.b{opacity:0}
+.hf-screen.b.on{opacity:1}
+.hf-fade{position:absolute;inset:auto 0 0 0;height:30%;background:linear-gradient(to bottom,transparent,rgba(6,6,5,.82));pointer-events:none}
+.hf-wires{display:block;width:100%;height:46px;margin-top:-1px;overflow:visible}
+.hf-wires path{fill:none;stroke:rgba(240,212,141,.22);stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.hf-wires path.hot{stroke:var(--gold2);stroke-dasharray:6 8;animation:hfDash 1s linear infinite;filter:drop-shadow(0 0 6px rgba(240,212,141,.55))}
+@keyframes hfDash{to{stroke-dashoffset:-14}}
+.hf-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.hf-card{position:relative;padding:13px 13px 14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line);transition:border-color .4s ease,background .4s ease,box-shadow .4s ease;min-width:0}
+.hf-card.hot{border-color:rgba(240,212,141,.55);background:rgba(240,212,141,.07);box-shadow:0 0 0 4px rgba(240,212,141,.06),0 18px 40px rgba(0,0,0,.35)}
+.hf-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}
+.hf-card-head b{font-size:13px;font-weight:700;letter-spacing:-.01em;color:var(--text)}
+.hf-badge{font-size:10.5px;font-weight:700;border-radius:999px;padding:3px 8px;white-space:nowrap;border:1px solid currentColor;background:rgba(255,255,255,.04)}
+.hf-card p{margin:0;font-size:12.5px;line-height:1.4;color:var(--text);max-width:none;font-weight:600}
+.hf-card small{display:block;margin-top:3px;font-size:11.5px;line-height:1.4;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.hf-screen,.hf-card{transition:none}.hf-wires path.hot{animation:none}}
 
 /* STATS */
 
@@ -469,17 +442,23 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
   .nav-in{height:80px}
   .hero{padding:48px 0 28px}
   .hero-grid,.split,.register-wrap{grid-template-columns:1fr}
-  .hero h1{font-size:clamp(40px,9vw,62px)}
+  .hero h1{font-size:clamp(36px,9vw,56px)}
   .hero p{font-size:15px}
-  .trust{display:none}
-  .metrics{display:none}
   .cta-row{margin-top:20px}
-  .metrics,.flow-track{grid-template-columns:1fr}
+  .flow-track{grid-template-columns:1fr}
   .section{padding:52px 0}
   .section-head{display:block}
-  .tablet-outer{display:flex;justify-content:center;margin-top:24px;perspective:none}
-  .tablet-frame{width:100%;max-width:400px;transform:none;border-radius:28px;padding:12px 10px 16px}
-  .tab-tables{grid-template-columns:repeat(4,1fr)}
+  .hero-grid{gap:28px}
+  .trust{display:none}
+  .hf-photo{aspect-ratio:1.05;--cl:.2;--cw:.7}
+  .hf-wires{display:none}
+  .hf-cards{grid-template-columns:1fr;gap:8px;margin-top:10px}
+  .hf-card{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center;padding:11px 14px}
+  .hf-card-head{display:contents}
+  .hf-card-head b{grid-column:1;grid-row:1;font-size:12px;color:var(--gold2);letter-spacing:.04em;text-transform:uppercase}
+  .hf-badge{grid-column:2;grid-row:1 / span 2;justify-self:end}
+  .hf-card p{grid-column:1;grid-row:2;margin-top:2px}
+  .hf-card small{display:none}
   .register-section{padding:52px 0}
 }
 `;
@@ -512,8 +491,11 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
 
   const [demoStep, setDemoStep] = useState(0);
   useEffect(() => {
-    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => setDemoStep((s) => (s + 1) % HERO_DEMO_STEPS.length), 2400);
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setDemoStep(HF_STEPS - 1); // sin movimiento: se muestra el pedido ya completo
+      return;
+    }
+    const t = setInterval(() => setDemoStep((s) => (s + 1) % HF_STEPS), 2800);
     return () => clearInterval(t);
   }, []);
 
@@ -599,8 +581,8 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
         <div className="container hero-grid">
           <div>
             <div className="eyebrow">Para restaurantes, cafés y bares</div>
-            <h1>Tu restaurante, <span style={{ color: "var(--gold2)" }}>conectado</span> de la mesa a la caja.</h1>
-            <p>Tus clientes piden desde un QR con una carta con fotos, la cocina recibe el pedido al instante y tú cobras y emites la boleta desde el mismo sistema. Sin instalar nada y desde $19.990 al mes.</p>
+            <h1>Tus clientes piden desde la mesa. <span style={{ color: "var(--gold2)" }}>Tu&nbsp;cocina, tu equipo y tu&nbsp;caja</span> lo ven al instante.</h1>
+            <p>Carta QR con fotos, pantalla de cocina y caja en un solo sistema. Sin instalar nada y desde $19.990 al mes.</p>
             <div className="cta-row">
               <a className="btn primary" href="#registro">Crear mi cuenta gratis</a>
               <a className="btn ghost" href="#videos">Ver cómo funciona</a>
@@ -608,65 +590,40 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
             <div className="trust">
               <span><i className="dot" />30 días gratis · Sin tarjeta</span>
               <span><i className="dot" />Listo en minutos, desde el navegador</span>
-              <span><i className="dot" />Carta QR, cocina y administración incluidas</span>
             </div>
-            <div className="metrics">{metrics.map(([value, label]) => <div className="metric" key={value}><b>{value}</b><span>{label}</span></div>)}</div>
           </div>
 
-          <div className="tablet-outer">
-            <div className="tablet-frame">
-              <div className="tablet-btn-right" />
-              <div className="tablet-btn-vol1" />
-              <div className="tablet-btn-vol2" />
-              <div className="tablet-camera" />
-              <div className="tablet-screen">
-                <div className="tab-topbar">
-                  <div className="tab-topbar-row">
-                    <span className="tab-brand">HOLU Admin</span>
-                    <span className="tab-live">● En vivo</span>
-                  </div>
-                  <div className="tab-stats">
-                    <div className="tab-stat"><b>$184.500</b><span>Ventas hoy</span></div>
-                    <div className="tab-stat"><b>12</b><span>Pedidos</span></div>
-                    <div className="tab-stat"><b>4</b><span>Mesas activas</span></div>
-                  </div>
-                </div>
-                <div className="tab-section">
-                  <div className="tab-label">Pedidos activos</div>
-                  {ORDERS.map((o, i) => {
-                    const live = i === 0 ? HERO_DEMO_STEPS[demoStep] : null;
-                    const status = live?.status ?? o.status;
-                    const color = live?.c ?? o.c;
-                    return (
-                      <div className={`tab-order${live ? " demo-live" : ""}`} key={live ? `${o.id}-${demoStep}` : o.id}>
-                        <div className="tab-order-info">
-                          <b>{o.id} · {o.mesa}</b>
-                          <span>{o.items}</span>
-                        </div>
-                        <span className="tab-badge" style={{ color, background: `${color}18`, border: `1px solid ${color}30` }}>{status}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="tab-section" style={{ paddingTop: 0 }}>
-                  <div className="tab-label">Mesas</div>
-                  <div className="tab-tables">
-                    {TABLES.map(t => (
-                      <div className="tab-table" key={t.n} style={{ background: t.bg }}>
-                        <b>M{t.n}</b>
-                        <span style={{ color: t.tc }}>{t.s}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className="tab-footer">
-                  <div className="tab-footbtn active">Pedidos</div>
-                  <div className="tab-footbtn">Mesas</div>
-                  <div className="tab-footbtn">Cocina</div>
-                  <div className="tab-footbtn">Caja</div>
-                </div>
+          <div className="hf" role="img" aria-label="Un cliente escanea el QR de la mesa, elige platos en su celular y el pedido llega a la cocina, al camarero y a la caja">
+            <div className="hf-photo">
+              <div className="hf-stack">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="hf-base" src="/hero/hero-carta-qr.webp" alt="" width={1536} height={1024} fetchPriority="high" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="hf-screen" src="/hero/hero-pantalla-a.webp" alt="" width={340} height={664} />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className={`hf-screen b${demoStep >= 1 ? " on" : ""}`} src="/hero/hero-pantalla-b.webp" alt="" width={340} height={664} />
               </div>
-              <div className="tablet-home" />
+              <div className="hf-fade" />
+            </div>
+            <svg className="hf-wires" viewBox="0 0 100 46" preserveAspectRatio="none" aria-hidden="true">
+              <path className={demoStep >= 1 && demoStep <= 2 ? "hot" : ""} d="M62 0 V16 H16.7 V46" />
+              <path className={demoStep === 1 || demoStep === 3 ? "hot" : ""} d="M62 0 V16 H50 V46" />
+              <path className={demoStep === 3 ? "hot" : ""} d="M62 0 V16 H83.3 V46" />
+            </svg>
+            <div className="hf-cards" aria-hidden="true">
+              {HF_CARDS(demoStep).map((c) => {
+                const t = HF_TONE[c.tone];
+                return (
+                  <article className={`hf-card${c.hot ? " hot" : ""}`} key={c.key}>
+                    <div className="hf-card-head">
+                      <b>{c.title}</b>
+                      <span className="hf-badge" style={{ color: t.color }}>{c.badge ?? t.label}</span>
+                    </div>
+                    <p>{c.line1}</p>
+                    <small>{c.line2}</small>
+                  </article>
+                );
+              })}
             </div>
           </div>
         </div>
