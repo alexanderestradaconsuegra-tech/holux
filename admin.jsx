@@ -3613,7 +3613,7 @@ function PinGate({ onAuth, onBack }) {
 // decide el nodo "Prepare Resubscription" en n8n, así que una página alterada
 // no puede suscribir un restaurante por un peso.
 const PLAN_PRICE = 19990;
-const PLAN_BLURB = "Todo incluido: mesa, camareros, cocina, caja y kiosco.";
+const PLAN_BLURB = "Todo incluido: carta QR, cocina y administración (caja, equipo y boleta).";
 
 function TrialBlockedScreen({ restaurantName, onActivate, ownerEmail, subscriptionStatus, accessToken }) {
   const [code, setCode] = useState("");

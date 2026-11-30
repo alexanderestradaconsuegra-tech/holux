@@ -36,3 +36,9 @@ exista, la tarjeta de la landing muestra "Video en preparación".
 La landing usa ilustraciones (`landing/public/platos/*.svg`). Si subes `landing/public/platos/<nombre>.jpg`
 con el mismo nombre (ceviche, empanada, lomo, pastel, leche, pisco, limonada, mote), la foto reemplaza
 a la ilustración sola.
+
+## Fotos de las secciones (25-30 nov.)
+
+`landing/public/fotos/` guarda las 4 fotos de fondo de las secciones (carta QR, cocina, equipo y
+administración). Se reemplazan subiendo otra imagen con el mismo nombre (`.webp`, ~1250 px).
+La portada no lleva foto a propósito.

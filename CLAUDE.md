@@ -8,8 +8,10 @@ token global compartido) y aislamiento por `restaurant_id` vía RLS.
 ## Alcance del producto (nov. 2026)
 
 - **Plan básico** ($19.990/mes, el que se vende en `landing/` a cualquier restaurante):
-  Mesa QR, Camareros, Cocina, Caja/Administración y Kiosco de autoservicio. Nada de
-  delivery ni agente de WhatsApp en este plan — fue así a propósito, no es un olvido.
+  **Carta QR, Cocina y Administración** (que incluye caja, equipo con PIN, toma de pedidos del
+  camarero, venta de mostrador y boleta electrónica). Nada de delivery, agente de WhatsApp ni
+  **kiosco** en este plan — fue así a propósito, no es un olvido. El kiosco (`kiosco.jsx`,
+  `Dockerfile.kiosco`) sigue en el repo pero ya no se vende ni se menciona en la landing.
 - **Delivery y el agente de WhatsApp son exclusivos del plan "A Medida"** (servidor
   dedicado, se cotiza por WhatsApp — ver `ENTERPRISE` en `Landing.tsx`). El código de
   `delivery.jsx`, `Dockerfile.delivery` y los workflows de n8n de delivery siguen en el

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { faqs } from "@/lib/faqs";
 
 const Icons = {
   phone: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"/></svg>,
@@ -16,45 +17,10 @@ const Icons = {
   server: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><line x1="6" y1="7" x2="6.01" y2="7"/><line x1="6" y1="17" x2="6.01" y2="17"/></svg>,
 };
 
-const showcase = [
-  {
-    icon: "phone",
-    eyebrow: "Mesa · Cliente",
-    title: "Mesas QR",
-    desc: "Clientes viendo la carta digital desde su teléfono, haciendo pedidos y llamando al camarero directamente desde la mesa.",
-    features: ["Carta visual con fotos y categorías", "Pedidos y llamado al camarero sin esperar", "Solicitud de cobro y reseña desde la mesa"],
-    color: "#f0d48d",
-  },
-  {
-    icon: "users",
-    eyebrow: "Equipo · Salón",
-    title: "Camareros conectados",
-    desc: "El camarero toma pedidos desde una tablet y todo se envía automáticamente a cocina y caja en segundos.",
-    features: ["Llamados de mesa en tiempo real", "Pedidos activos y estado de cada plato", "Coordinación con administración en vivo"],
-    color: "#60a5fa",
-  },
-  {
-    icon: "chef",
-    eyebrow: "Cocina · Pantalla",
-    title: "Cocina organizada",
-    desc: "Los cocineros reciben pedidos en pantalla y notifican cuando cada plato está listo para entregar.",
-    features: ["Pedidos organizados por prioridad", "Estado del plato actualizable al instante", "Sin papel, sin confusiones"],
-    color: "#34d399",
-  },
-  {
-    icon: "monitor",
-    eyebrow: "Barra · Autoservicio",
-    title: "Kiosco de autoservicio",
-    desc: "Una pantalla en barra o mostrador para que el cliente pida solo, conectada a la misma cocina y caja que el resto del sistema.",
-    features: ["Pedidos sin fila ni camarero", "Pantalla pensada para horas de más movimiento", "Todo llega organizado a la misma cocina"],
-    color: "#a78bfa",
-  },
-];
-
 const metrics = [
   ["30 días", "gratis, sin tarjeta"],
   ["$19.990", "al mes, todo incluido"],
-  ["5 en 1", "mesa, camareros, cocina, caja y kiosco"],
+  ["3 en 1", "carta QR, cocina y administración"],
 ];
 
 const benefits = [
@@ -75,26 +41,18 @@ const PLAN = {
   name: "HOLU Completo",
   monthly: 19990,
   annual: 199900, // 10 meses de 12 = "2 meses gratis"
-  blurb: "Todo tu restaurante en un solo sistema: mesa, camareros, cocina, caja y kiosco.",
+  blurb: "Carta QR, cocina y administración: todo tu restaurante en un solo sistema.",
   features: [
     "Mesas con QR y carta digital con fotos, alérgenos y notas por plato",
     "Camareros con su PIN, sus mesas y toma de pedidos desde el celular",
     "Pantalla de cocina en vivo, sin papel",
     "Caja con turnos, propinas, cuenta dividida y cuadre de efectivo",
     "Boleta electrónica con tu propia cuenta de Tuu",
-    "Kiosco de autoservicio y venta de mostrador",
+    "Venta de mostrador para clientes sin mesa",
     "Administración: carta, inventario, reportes y equipo",
   ],
 };
 
-// Mini pantalla interactiva dentro de la sección de precios — no llama al
-// backend, solo muestra cómo se siente pedir en el kiosco.
-const KIOSCO_ITEMS = [
-  { id: "k1", name: "Empanada de pino", price: 4500, img: "empanada" },
-  { id: "k2", name: "Limonada de menta", price: 5500, img: "limonada" },
-  { id: "k3", name: "Pisco sour", price: 6900, img: "pisco" },
-  { id: "k4", name: "Leche asada", price: 5500, img: "leche" },
-];
 
 function clp(n: number) {
   return `$${n.toLocaleString("es-CL")}`;
@@ -155,6 +113,19 @@ function VideoCard({ v, i }: { v: (typeof VIDEOS)[number]; i: number }) {
   );
 }
 
+// Sección con foto de fondo (una por cada pieza del producto). La foto es una <img> real
+// (alt para SEO, carga diferida) detrás de un degradado que deja el texto legible.
+function PhotoSection({ id, photo, alt, pos = "center", side = "left", children }: { id: string; photo: string; alt: string; pos?: string; side?: "left" | "right"; children: React.ReactNode }) {
+  return (
+    <section id={id} className="photo-section">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="photo-bg" src={`/fotos/${photo}.webp`} alt={alt} loading="lazy" decoding="async" width={1254} height={1254} style={{ objectPosition: pos }} />
+      <div className={`photo-shade ${side}`} />
+      <div className={`container photo-in ${side}`}>{children}</div>
+    </section>
+  );
+}
+
 // Carta de ejemplo de la sección "Una carta que da hambre".
 const DISHES = [
   { img: "ceviche", name: "Ceviche de reineta", desc: "Cítricos, cebolla morada y cilantro", price: 9900, tag: "TOP" },
@@ -163,59 +134,6 @@ const DISHES = [
   { img: "pastel", name: "Pastel de choclo", desc: "En greda, con pino tradicional", price: 13900, tag: "CHEF" },
   { img: "leche", name: "Leche asada", desc: "Caramelo natural", price: 5500, tag: "" },
   { img: "pisco", name: "Pisco sour", desc: "Pisco 35°, limón de pica", price: 6900, tag: "TOP" },
-];
-
-// Cada extensión se conecta al mismo Admin gratuito — no son sistemas
-// aparte, ni instalaciones aparte, ni cartas aparte.
-const salesChannels = [
-  {
-    key: "mesa",
-    name: "Mesa QR",
-    tagline: "Pedidos desde la mesa",
-    desc: "El cliente escanea el código de su mesa, ve la carta y pide desde su teléfono. Menos errores, menos espera, camareros libres para atender mejor.",
-    color: "#f0d48d",
-    icon: "phone",
-  },
-  {
-    key: "kiosco",
-    name: "Kiosco",
-    tagline: "Autoservicio en barra",
-    desc: "Una pantalla en barra o mostrador para pedidos rápidos en horas de más movimiento, sin filas ni esperar atención.",
-    color: "#a78bfa",
-    icon: "monitor",
-  },
-];
-
-const teamRoles = [
-  {
-    key: "camarero",
-    name: "Camarero",
-    tagline: "Su propio perfil",
-    desc: "Cada camarero entra con su PIN y ve solo sus mesas, sus llamados y sus pedidos activos — nadie comparte una sola pantalla para todo el salón.",
-    color: "#60a5fa",
-    icon: "users",
-  },
-  {
-    key: "cocina",
-    name: "Cocina",
-    tagline: "Pantalla propia",
-    desc: "Los pedidos entran organizados por prioridad, sin papel ni gritar la comanda — cada plato se marca listo desde la pantalla de cocina.",
-    color: "#fb923c",
-    icon: "chef",
-  },
-];
-
-const faqs = [
-  { q: "¿Qué incluye el plan?", a: "HOLU Completo ($19.990/mes) incluye todo: mesas con QR, camareros con su propio perfil, pantalla de cocina, caja y kiosco de autoservicio. Un solo precio, sin niveles — y 30 días gratis para probarlo antes de pagar nada. Todo desde el navegador, sin instalar nada." },
-  { q: "¿HOLU reemplaza al camarero?",         a: "No. HOLU ayuda al equipo a trabajar mejor. El camarero sigue siendo clave para la atención, la experiencia humana y el cobro presencial cuando corresponde." },
-  { q: "¿Funciona con QR por mesa?",           a: "Sí. Cada mesa tiene un QR único. El cliente entra directamente a la experiencia de su mesa y todo queda conectado con pedidos, cocina, camareros y administración." },
-  { q: "¿Puedo agregar o editar platos?",       a: "Sí. Desde administración puedes crear platos, cambiar precios, subir imágenes, activar o desactivar disponibilidad y decidir qué ve el cliente." },
-  { q: "¿El sistema incluye propinas y caja?",  a: "Sí. HOLU permite registrar propinas aceptadas o rechazadas, abrir caja, cerrar caja, cambiar turnos, imprimir cierres y revisar reportes." },
-  { q: "¿Qué es el tótem de autoservicio?",    a: "Es una pantalla en barra o mostrador desde donde los clientes hacen sus propios pedidos sin esperar atención. Está conectada en tiempo real con cocina, caja y administración." },
-  { q: "¿Sirve para comida rápida o cafés?",   a: "Sí. El tótem de autoservicio de barra es ideal para cafés, comida rápida y cualquier negocio con flujo alto de pedidos. Todo queda conectado a la misma carta, cocina y caja." },
-  { q: "¿Puedo tomar pedidos de clientes que no usan el QR?", a: "Sí. El camarero toma el pedido desde su celular o tablet, y en el mostrador puedes hacer una venta directa y cobrarla en el momento. Todo llega a la misma cocina y a la misma caja." },
-  { q: "¿Necesito comprar equipos?", a: "No. HOLU funciona desde el navegador de cualquier celular, tablet o computador. Para la cocina te sirve una tablet o pantalla que ya tengas." },
-  { q: "¿Emite boleta electrónica?", a: "Sí: conectas tu propia cuenta de Tuu en la configuración y HOLU emite la boleta al cerrar la mesa. Cada restaurante usa su propia clave." },
 ];
 
 const flow = [
@@ -362,18 +280,7 @@ a{color:inherit;text-decoration:none}
 .card .label{font-size:10px;color:var(--gold2);letter-spacing:.14em;text-transform:uppercase;font-weight:600}
 .card h3{font-size:19px;margin:10px 0 8px;font-weight:600;letter-spacing:-.03em}
 .card p{color:var(--muted);line-height:1.6;font-size:14px;margin:0}
-@media(max-width:960px){.modules .card:nth-child(4){grid-column:auto}}
 
-.showcase-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
-.info-card{border-radius:28px;background:linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid var(--line);padding:28px;transition:.2s ease}
-.info-card:hover{transform:translateY(-3px)}
-.info-card-header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
-.info-icon{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:24px;flex:0 0 auto}
-.info-title{font-size:clamp(20px,2.2vw,26px);font-weight:700;line-height:.95;margin:0 0 12px;letter-spacing:-.04em}
-.info-desc{color:var(--muted);line-height:1.7;font-size:15px;margin:0 0 20px}
-.info-features{display:grid;gap:10px}
-.info-feature{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#c8bba8;line-height:1.5}
-.info-feature-check{font-weight:700;flex:0 0 auto;margin-top:1px}
 
 .split{display:grid;grid-template-columns:.95fr 1.05fr;gap:16px;align-items:start}
 .benefits{display:grid;gap:8px}
@@ -389,51 +296,10 @@ a{color:inherit;text-decoration:none}
 .flow-content span{display:block;color:var(--muted);font-size:14px;line-height:1.6}
 
 /* HUB — Admin como núcleo + todo lo que se le conecta (v2, sistema vivo) */
-.hub-wrap{position:relative}
-.hub-wrap::before{content:'';position:absolute;inset:-20px -40px auto;height:520px;background-image:radial-gradient(rgba(255,255,255,.055) 1px,transparent 1px);background-size:24px 24px;-webkit-mask-image:radial-gradient(ellipse 60% 55% at 50% 12%,#000,transparent 72%);mask-image:radial-gradient(ellipse 60% 55% at 50% 12%,#000,transparent 72%);pointer-events:none}
-.hub{position:relative;display:flex;flex-direction:column;align-items:center;margin-top:16px}
-.hub-core-wrap{position:relative}
-.hub-core-wrap::before,.hub-core-wrap::after{content:'';position:absolute;inset:0;border-radius:28px;border:1px solid rgba(52,211,153,.45);animation:hubPulse 2.8s ease-out infinite;pointer-events:none}
-.hub-core-wrap::after{animation-delay:1.4s}
-@keyframes hubPulse{0%{transform:scale(1);opacity:.85}100%{transform:scale(1.18);opacity:0}}
-.hub-core{position:relative;max-width:460px;width:100%;text-align:center;border-radius:28px;padding:34px 30px;background:linear-gradient(160deg,rgba(52,211,153,.16),rgba(255,255,255,.03));border:1px solid rgba(52,211,153,.4);box-shadow:0 26px 74px rgba(52,211,153,.18)}
-.hub-badge{display:inline-block;background:rgba(52,211,153,.18);color:var(--green);border-radius:999px;padding:6px 14px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-.hub-core h3{font-size:27px;margin:14px 0 8px;font-weight:700;letter-spacing:-.03em}
-.hub-core p{color:var(--muted);font-size:14.5px;line-height:1.65;margin:0}
 
-.hub-flow{position:relative;width:2px;height:42px;overflow:hidden;background:rgba(255,255,255,.09)}
-.hub-flow::after{content:'';position:absolute;left:0;top:-100%;width:100%;height:200%;background:linear-gradient(180deg,transparent 0%,rgba(52,211,153,.95) 45%,rgba(240,212,141,.95) 55%,transparent 100%);animation:hubFlowDown 1.7s linear infinite}
-@keyframes hubFlowDown{from{transform:translateY(0)}to{transform:translateY(50%)}}
 
-.hub-group{width:100%;margin-top:6px}
-.hub-group-label{display:flex;align-items:center;gap:10px;justify-content:center;color:var(--dim);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin-bottom:18px}
-.hub-group-label::before,.hub-group-label::after{content:'';height:1px;width:36px;background:rgba(255,255,255,.14)}
 
-.hub-row{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;width:100%;position:relative}
-.hub-row.hub-row-2{grid-template-columns:repeat(2,1fr);max-width:620px;margin:0 auto}
-.hub-row::before{content:'';position:absolute;top:0;left:16.6%;right:16.6%;height:1px;background:rgba(255,255,255,.1)}
-.hub-row.hub-row-2::before{left:25%;right:25%}
-.hub-row::after{content:'';position:absolute;top:-1px;left:16.6%;right:16.6%;height:2px;background:linear-gradient(90deg,transparent,rgba(240,212,141,.9),transparent);background-size:55% 100%;background-repeat:no-repeat;animation:hubFlowRight 2.6s linear infinite}
-.hub-row.hub-row-2::after{left:25%;right:25%}
-@keyframes hubFlowRight{0%{background-position:-55% 0}100%{background-position:155% 0}}
 
-.hub-spoke{display:flex;flex-direction:column;align-items:center}
-.hub-spoke-line{width:1px;height:22px;background:rgba(255,255,255,.14)}
-.hub-card{position:relative;overflow:hidden;width:100%;border-radius:22px;padding:22px 18px;background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.015));border:1px solid var(--line);text-align:center;transition:.25s ease}
-.hub-card::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% -12%,var(--accent,transparent),transparent 65%);opacity:.18;pointer-events:none;transition:opacity .25s ease}
-.hub-card>*{position:relative;z-index:1}
-.hub-card:hover{transform:translateY(-4px);box-shadow:0 22px 48px -14px var(--accent,rgba(0,0,0,.4)),0 10px 26px rgba(0,0,0,.28)}
-.hub-card:hover::before{opacity:.28}
-.hub-icon{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;margin:0 auto 14px}
-.hub-tag{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;border-radius:999px;padding:4px 10px;margin-bottom:8px}
-.hub-card h4{margin:0 0 6px;font-size:17px;font-weight:700;letter-spacing:-.02em}
-.hub-card p{color:var(--muted);font-size:12.5px;line-height:1.55;margin:0}
-.hub-foot{text-align:center;color:var(--dim);font-size:13px;margin-top:32px;max-width:560px}
-@media(max-width:900px){
-  .hub-row,.hub-row.hub-row-2{grid-template-columns:1fr;gap:26px;max-width:320px;margin:0 auto}
-  .hub-row::before,.hub-row::after{display:none}
-}
-@media(prefers-reduced-motion:reduce){.hub-core-wrap::before,.hub-core-wrap::after,.hub-flow::after,.hub-row::after{animation:none}}
 
 /* PLANS */
 .plan.highlight{border-color:rgba(240,212,141,.32);background:linear-gradient(145deg,rgba(200,169,107,.1),rgba(255,255,255,.03))}
@@ -454,48 +320,11 @@ a{color:inherit;text-decoration:none}
 .tier-features div{display:flex;gap:8px;align-items:flex-start;color:var(--muted);font-size:13.5px;line-height:1.5}
 .tier-roi{color:var(--muted);font-size:12.5px;line-height:1.55;margin:0 0 16px;padding:11px 13px;border-radius:12px;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.18)}
 
-/* DEMO SCREEN — kiosco de verdad, como si fuera la pantalla real */
-.demo-screens{display:flex;justify-content:center;align-items:flex-start;gap:44px;flex-wrap:wrap;margin:0 0 44px}
-.demo-col{display:flex;flex-direction:column;align-items:center;text-align:center;width:280px}
-.demo-col-label{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
-.demo-col-title{font-size:16.5px;font-weight:700;letter-spacing:-.02em;margin:0 0 18px;line-height:1.3}
 
-.device-frame{position:relative;border-radius:32px;padding:14px 11px 18px;background:linear-gradient(165deg,#54545a 0%,#26262a 45%,#1a1a1c 100%);box-shadow:0 0 0 1px rgba(255,255,255,.09),inset 0 1px 0 rgba(255,255,255,.15),inset 0 -1px 0 rgba(0,0,0,.5),0 40px 90px rgba(0,0,0,.6)}
-.device-cam{width:7px;height:7px;border-radius:50%;background:#0a0a0c;margin:0 auto 10px;box-shadow:0 0 0 1.5px rgba(255,255,255,.08)}
-.device-notch{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:64px;height:15px;border-radius:9px;background:#0a0a0c;z-index:2}
-.device-screen{border-radius:20px;background:#0a0a10;overflow:hidden;border:1px solid rgba(0,0,0,.65)}
-.device-topbar{padding:12px 14px 10px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;justify-content:space-between;align-items:center}
-.device-topbar.centered{flex-direction:column;gap:2px;padding-top:22px}
-.device-topbar b{font-size:12.5px;font-weight:700}
-.device-topbar span{font-size:9px;color:#8ff0c5;background:rgba(52,211,153,.14);border-radius:999px;padding:3px 8px;font-weight:700;white-space:nowrap}
-.device-topbar.centered span{background:none;padding:0;color:#6ee7b7}
 
-.device-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}
-.device-tile{position:relative;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);padding:8px;cursor:pointer;text-align:left;font-family:inherit;color:inherit;transition:.15s ease}
-.device-tile:hover{background:rgba(255,255,255,.08)}
-.device-tile-img{width:100%;aspect-ratio:1;border-radius:10px;display:block;overflow:hidden;margin-bottom:6px;background:#120c07}
-.device-tile b{display:block;font-size:11px;font-weight:600}
-.device-tile span{display:block;font-size:10px;color:var(--muted)}
-.device-tile-qty{position:absolute;top:6px;right:6px;background:#a78bfa;color:#160f02;font-size:10px;font-weight:800;border-radius:999px;min-width:18px;height:18px;display:grid;place-items:center;padding:0 4px}
 
-.device-list{padding:10px 12px;display:grid;gap:8px}
-.device-item{display:flex;align-items:center;gap:9px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);padding:7px;cursor:pointer;text-align:left;font-family:inherit;color:inherit;transition:.15s ease;width:100%}
-.device-item.sel{border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.1)}
-.device-item-img{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-size:16px;flex:0 0 auto}
-.device-item-info{flex:1;min-width:0}
-.device-item-info b{display:block;font-size:11.5px;font-weight:600}
-.device-item-info span{display:block;font-size:10px;color:var(--muted)}
-.device-item-check{width:16px;height:16px;border-radius:5px;border:1px solid rgba(255,255,255,.22);display:grid;place-items:center;flex:0 0 auto;color:transparent}
 
-.device-addr{margin:0 12px 8px;width:calc(100% - 24px);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:7px 10px;color:var(--text);font-size:11px;font-family:inherit;outline:none}
-.device-addr::placeholder{color:var(--dim)}
 
-.device-bar{padding:10px 14px 14px;border-top:1px solid rgba(255,255,255,.06)}
-.device-bar-row{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:8px}
-.device-bar-row b{color:var(--gold2);font-size:13px}
-.device-cta{width:100%;border:0;border-radius:12px;padding:10px;font-weight:700;font-size:12.5px;cursor:pointer;transition:.2s ease}
-.device-cta:disabled{opacity:.4;cursor:not-allowed}
-.device-done{display:flex;align-items:center;gap:6px;justify-content:center;padding:9px;border-radius:10px;font-size:11px;font-weight:600}
 
 
 
@@ -544,6 +373,31 @@ a{color:inherit;text-decoration:none}
 .spinner{width:18px;height:18px;border:2px solid rgba(0,0,0,.2);border-top-color:#160f02;border-radius:50%;animation:spin .7s linear infinite}
 
 /* SCROLL REVEAL — le da vida a toda la página al bajar, no solo al hero */
+/* SECCIONES CON FOTO */
+.photo-section{position:relative;isolation:isolate;overflow:hidden;padding:104px 0;background:#080705}
+.photo-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.photo-shade{position:absolute;inset:0;z-index:-1}
+.photo-shade.left{background:linear-gradient(90deg,rgba(6,6,5,.94) 0%,rgba(6,6,5,.84) 36%,rgba(6,6,5,.42) 66%,rgba(6,6,5,.2) 100%)}
+.photo-shade.right{background:linear-gradient(270deg,rgba(6,6,5,.94) 0%,rgba(6,6,5,.84) 36%,rgba(6,6,5,.42) 66%,rgba(6,6,5,.2) 100%)}
+.photo-in.right{display:flex;flex-direction:column;align-items:flex-end}
+.photo-copy{max-width:520px}
+.photo-copy h2{font-size:clamp(32px,4.2vw,50px);line-height:1.02;letter-spacing:-.045em;margin:12px 0 16px}
+.photo-copy p{color:#d6cabb;line-height:1.75;font-size:16px;margin:0 0 22px}
+.photo-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.photo-list li{display:flex;gap:12px;align-items:flex-start;color:var(--text);font-size:15px;line-height:1.5}
+.dish-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:44px}
+.dish-chip{border-radius:18px;padding:8px 8px 12px;background:rgba(10,8,6,.62);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);display:flex;flex-direction:column;gap:2px}
+.dish-chip-photo{aspect-ratio:1;border-radius:12px;overflow:hidden;margin-bottom:8px;background:#120c07}
+.dish-chip-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.dish-chip b{font-size:13px;letter-spacing:-.02em}
+.dish-chip span{color:var(--gold2);font-weight:800;font-size:14px}
+@media(max-width:900px){.dish-strip{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px){
+  .photo-section{padding:72px 0}
+  .photo-shade.left,.photo-shade.right{background:linear-gradient(180deg,rgba(6,6,5,.86),rgba(6,6,5,.78))}
+  .photo-in.right{align-items:stretch}
+  .dish-strip{grid-template-columns:repeat(2,1fr)}
+}
 /* VIDEOS + CARTA CON IMÁGENES */
 .video-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
 .video-card{border-radius:24px;overflow:hidden;background:linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid var(--line);display:flex;flex-direction:column}
@@ -558,18 +412,9 @@ a{color:inherit;text-decoration:none}
 .video-info .label{font-size:10px;color:var(--gold2);letter-spacing:.14em;text-transform:uppercase;font-weight:700}
 .video-info h3{font-size:20px;margin:8px 0 6px;letter-spacing:-.03em;font-weight:700}
 .video-info p{margin:0;color:var(--muted);font-size:14px;line-height:1.65}
-.dish-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.dish-card{border-radius:20px;padding:10px 10px 14px;background:linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
-.dish-photo{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;margin-bottom:8px;background:#120c07}
-.dish-photo img,.device-tile-img img{width:100%;height:100%;object-fit:cover;display:block}
-.dish-tag{position:absolute;top:8px;left:8px;font-size:9px;font-weight:900;color:#201405;background:rgba(247,211,123,.95);border-radius:999px;padding:3px 7px}
-.dish-card b{font-size:14px;letter-spacing:-.02em}
-.dish-desc{color:var(--muted);font-size:12px;line-height:1.4}
-.dish-price{color:var(--gold2);font-weight:800;font-size:15px;margin-top:4px}
 .dish-note{color:var(--dim);font-size:12px;margin:12px 4px 0}
 @media(max-width:760px){
   .video-grid{grid-template-columns:1fr}
-  .dish-grid{grid-template-columns:repeat(2,1fr)}
 }
 .reveal{opacity:0;transform:translateY(28px);transition:opacity .7s cubic-bezier(.16,1,.3,1),transform .7s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--d,0) * 70ms)}
 .reveal.in-view{opacity:1;transform:translateY(0)}
@@ -589,7 +434,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
   .trust{display:none}
   .metrics{display:none}
   .cta-row{margin-top:20px}
-  .metrics,.modules,.showcase-grid,.flow-track{grid-template-columns:1fr}
+  .metrics,.flow-track{grid-template-columns:1fr}
   .section{padding:52px 0}
   .section-head{display:block}
   .tablet-outer{display:flex;justify-content:center;margin-top:24px;perspective:none}
@@ -638,18 +483,6 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
     return () => io.disconnect();
   }, []);
 
-  const [kioscoCart, setKioscoCart] = useState<Record<string, number>>({});
-  const [kioscoSent, setKioscoSent] = useState(false);
-  const kioscoCount = Object.values(kioscoCart).reduce((a, b) => a + b, 0);
-  const kioscoTotal = KIOSCO_ITEMS.reduce((sum, it) => sum + (kioscoCart[it.id] || 0) * it.price, 0);
-  function addKiosco(id: string) {
-    setKioscoCart((c) => ({ ...c, [id]: (c[id] || 0) + 1 }));
-  }
-  function confirmKiosco() {
-    setKioscoSent(true);
-    setTimeout(() => { setKioscoSent(false); setKioscoCart({}); }, 2200);
-  }
-
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const _ = adminUrl;
 
@@ -688,8 +521,9 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
           </a>
           <div className="nav-links">
             <a href="#videos">Míralo en acción</a>
-            <a href="#carta">La carta</a>
-            <a href="#conectado">Cómo funciona</a>
+            <a href="#carta">Carta QR</a>
+            <a href="#cocina">Cocina</a>
+            <a href="#administracion">Administración</a>
             <a href="#precios">Planes</a>
             <a href="#faq">Preguntas</a>
             <a className="btn primary" href="#registro">Crear cuenta gratis</a>
@@ -710,7 +544,7 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
             <div className="trust">
               <span><i className="dot" />30 días gratis · Sin tarjeta</span>
               <span><i className="dot" />Listo en minutos, desde el navegador</span>
-              <span><i className="dot" />Mesa, camareros, cocina, caja y kiosco incluidos</span>
+              <span><i className="dot" />Carta QR, cocina y administración incluidas</span>
             </div>
             <div className="metrics">{metrics.map(([value, label]) => <div className="metric" key={value}><b>{value}</b><span>{label}</span></div>)}</div>
           </div>
@@ -790,121 +624,79 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
         </div>
       </section>
 
-      <section id="carta" className="section">
-        <div className="container split">
-          <div>
-            <div className="eyebrow">Una carta que da hambre</div>
-            <h2>Tus platos, con foto, en el celular de cada cliente.</h2>
-            <p style={{ color: "var(--muted)", lineHeight: 1.75, fontSize: 15 }}>Sube la foto de cada plato desde tu celular y listo: aparece en la carta de la mesa, en el kiosco y en el panel. El cliente toca un plato, ve el detalle, los alérgenos y puede dejar una nota para cocina.</p>
-            <div className="benefits" style={{ marginTop: 20 }}>
-              {[
-                "Fotos de tus platos, listas para subir desde el celular",
-                "Alérgenos y descripción en cada plato",
-                "Notas para cocina por plato: sin cebolla, punto de la carne…",
-                "Cambias precios y disponibilidad al instante",
-              ].map((b) => <div className="benefit" key={b}><span className="check">{Icons.check}</span><span>{b}</span></div>)}
-            </div>
-          </div>
-          <div>
-            <div className="dish-grid">
-              {DISHES.map((d, i) => (
-                <article className="dish-card reveal" style={{ ["--d" as string]: i }} key={d.img}>
-                  <div className="dish-photo"><DishImg name={d.img} alt={d.name} />{d.tag ? <span className="dish-tag">{d.tag}</span> : null}</div>
-                  <b>{d.name}</b>
-                  <span className="dish-desc">{d.desc}</span>
-                  <span className="dish-price">{clp(d.price)}</span>
-                </article>
-              ))}
-            </div>
-            <p className="dish-note">Carta de ejemplo con platos ilustrados. En tu cuenta subes tus propias fotos.</p>
-          </div>
+      <PhotoSection id="carta" photo="carta-qr" alt="Cliente de un restaurante mirando la carta con fotos en su celular, junto al QR de la mesa" pos="55% 50%">
+        <div className="photo-copy reveal">
+          <div className="eyebrow">Carta QR</div>
+          <h2>Tus clientes piden solos. Tú vendes más.</h2>
+          <p>Pon un QR en cada mesa y tu carta completa aparece en el celular del cliente, con fotos, alérgenos y notas para cocina. Pide cuando quiere, sin esperar al camarero y sin descargar nada.</p>
+          <ul className="photo-list">
+            {[
+              "Una carta con fotos que da hambre y sube el ticket promedio",
+              "El cliente ve el estado de su pedido en vivo",
+              "Llama al camarero o pide la cuenta desde el celular",
+              "Cambias precios y disponibilidad al instante",
+            ].map((b) => <li key={b}><span className="check">{Icons.check}</span><span>{b}</span></li>)}
+          </ul>
         </div>
-      </section>
-
-      <section id="conectado" className="section">
-        <div className="container hub-wrap">
-          <div className="section-head reveal">
-            <h2>Un sistema. Todo conectado en vivo.</h2>
-            <p>Mesa, camareros, cocina, caja y kiosco trabajan sobre el mismo cerebro — misma carta, misma cocina, misma caja, en tiempo real.</p>
-          </div>
-          <div className="hub">
-            <div className="hub-core-wrap reveal">
-              <div className="hub-core">
-                <span className="hub-badge">Núcleo del sistema</span>
-                <h3>HOLU Admin</h3>
-                <p>Carta, cocina, caja, empleados, inventario, propinas, reportes y auditoría — el corazón de tu restaurante, siempre conectado con cada canal de venta y cada rol de tu equipo.</p>
-              </div>
-            </div>
-
-            <div className="hub-flow" />
-            <div className="hub-group">
-              <div className="hub-group-label">Canales de venta</div>
-              <div className="hub-row hub-row-2">
-                {salesChannels.map((e, i) => (
-                  <div className="hub-spoke reveal" style={{ ["--d" as string]: i }} key={e.key}>
-                    <div className="hub-spoke-line" />
-                    <div className="hub-card" style={{ borderColor: `${e.color}30`, ["--accent" as string]: `${e.color}59` }}>
-                      <span className="hub-icon" style={{ background: `${e.color}18`, color: e.color, boxShadow: `0 0 0 6px ${e.color}12` }}>{Icons[e.icon as keyof typeof Icons]}</span>
-                      <span className="hub-tag" style={{ color: e.color, background: `${e.color}16` }}>{e.tagline}</span>
-                      <h4>{e.name}</h4>
-                      <p>{e.desc}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="hub-flow" style={{ marginTop: 30 }} />
-            <div className="hub-group">
-              <div className="hub-group-label">Tu equipo, conectado</div>
-              <div className="hub-row hub-row-2">
-                {teamRoles.map((e, i) => (
-                  <div className="hub-spoke reveal" style={{ ["--d" as string]: i }} key={e.key}>
-                    <div className="hub-spoke-line" />
-                    <div className="hub-card" style={{ borderColor: `${e.color}30`, ["--accent" as string]: `${e.color}59` }}>
-                      <span className="hub-icon" style={{ background: `${e.color}18`, color: e.color, boxShadow: `0 0 0 6px ${e.color}12` }}>{Icons[e.icon as keyof typeof Icons]}</span>
-                      <span className="hub-tag" style={{ color: e.color, background: `${e.color}16` }}>{e.tagline}</span>
-                      <h4>{e.name}</h4>
-                      <p>{e.desc}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <p className="hub-foot">Nada corre por su cuenta: un pedido de mesa, un plato listo en cocina o un llamado del cliente se actualizan al instante en toda la cadena — de la mesa a la cocina, de la cocina a la caja, de la caja a tus reportes.</p>
-          </div>
+        <div className="dish-strip reveal">
+          {DISHES.map((d) => (
+            <article className="dish-chip" key={d.img}>
+              <div className="dish-chip-photo"><DishImg name={d.img} alt={d.name} /></div>
+              <b>{d.name}</b>
+              <span>{clp(d.price)}</span>
+            </article>
+          ))}
         </div>
-      </section>
+        <p className="dish-note">Carta de ejemplo con platos ilustrados. En tu cuenta subes tus propias fotos.</p>
+      </PhotoSection>
 
-      <section className="section">
-        <div className="container">
-          <div className="section-head reveal">
-            <h2>Diseñado para sentirse moderno desde el primer segundo.</h2>
-            <p>HOLU no parece un POS antiguo. Se siente como una app moderna diseñada para restaurantes que quieren una operación rápida, limpia y organizada.</p>
-          </div>
-          <div className="showcase-grid">
-            {showcase.map((item, i) => (
-              <article className="info-card reveal" key={item.title} style={{ borderColor: `${item.color}28`, ["--d" as string]: i }}>
-                <div className="info-card-header">
-                  <span className="info-icon" style={{ background: `${item.color}14`, color: item.color }}>{Icons[item.icon as keyof typeof Icons]}</span>
-                  <span className="eyebrow" style={{ color: item.color }}>{item.eyebrow}</span>
-                </div>
-                <h3 className="info-title">{item.title}</h3>
-                <p className="info-desc">{item.desc}</p>
-                <div className="info-features">
-                  {item.features.map(f => (
-                    <div className="info-feature" key={f}>
-                      <span className="info-feature-check" style={{ color: item.color }}>{Icons.check}</span>
-                      <span>{f}</span>
-                    </div>
-                  ))}
-                </div>
-              </article>
-            ))}
-          </div>
+      <PhotoSection id="cocina" photo="cocina" alt="Cocinero tocando la pantalla de pedidos de la cocina de un restaurante" pos="60% 40%">
+        <div className="photo-copy reveal">
+          <div className="eyebrow">Cocina</div>
+          <h2>Una cocina que sabe qué hacer, sin gritos ni papelitos.</h2>
+          <p>Cada pedido llega a la pantalla de cocina al instante, con las notas de cada plato. Tu equipo lo marca en preparación y listo, y el camarero se entera solo.</p>
+          <ul className="photo-list">
+            {[
+              "Pedidos ordenados: nuevo, preparando y listo",
+              "Notas por plato: sin cebolla, punto de la carne",
+              "Aviso al camarero cuando el plato está listo",
+              "Funciona en una tablet o pantalla que ya tengas",
+            ].map((b) => <li key={b}><span className="check">{Icons.check}</span><span>{b}</span></li>)}
+          </ul>
         </div>
-      </section>
+      </PhotoSection>
+
+      <PhotoSection id="equipo" photo="equipo" alt="Camarera sirviendo a una mesa en un restaurante" pos="50% 30%" side="right">
+        <div className="photo-copy reveal">
+          <div className="eyebrow">Tu equipo</div>
+          <h2>Cada persona de tu equipo, con su propia pantalla.</h2>
+          <p>Cada camarero entra con su PIN y ve solo sus mesas y sus llamados. Si un cliente no usa el QR, le toma el pedido desde su celular y llega directo a cocina.</p>
+          <ul className="photo-list">
+            {[
+              "Entrada con PIN, sin compartir claves",
+              "Sus mesas y sus llamados, nada más",
+              "Toma pedidos desde el celular o la tablet",
+              "El administrador sabe quién atendió cada pedido",
+            ].map((b) => <li key={b}><span className="check">{Icons.check}</span><span>{b}</span></li>)}
+          </ul>
+        </div>
+      </PhotoSection>
+
+      <PhotoSection id="administracion" photo="caja" alt="Encargado de caja de un restaurante con el punto de venta, la impresora y el lector de tarjetas" pos="50% 55%">
+        <div className="photo-copy reveal">
+          <div className="eyebrow">Administración</div>
+          <h2>Caja, equipo y números claros desde el primer día.</h2>
+          <p>Abre y cierra la caja por turno, cobra en efectivo, tarjeta o transferencia, divide la cuenta entre varios y emite la boleta electrónica con tu propia cuenta de Tuu.</p>
+          <ul className="photo-list">
+            {[
+              "Turnos con cuadre de efectivo",
+              "Propinas registradas y cuenta dividida",
+              "Venta de mostrador para clientes sin mesa",
+              "Carta, inventario, reportes y equipo en un solo lugar",
+            ].map((b) => <li key={b}><span className="check">{Icons.check}</span><span>{b}</span></li>)}
+          </ul>
+        </div>
+      </PhotoSection>
 
       <section id="beneficios" className="section">
         <div className="container split">
@@ -1008,7 +800,7 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
         <div className="container">
           <div className="section-head reveal">
             <h2>Un precio. Todo incluido.</h2>
-            <p>Mesa, camareros, cocina, caja y kiosco, sin niveles ni letra chica. 30 días gratis antes de pagar nada.</p>
+            <p>Carta QR, cocina y administración, sin niveles ni letra chica. 30 días gratis antes de pagar nada.</p>
           </div>
           <div style={{ display: "flex", justifyContent: "center", marginBottom: 32 }}>
             <div style={{ display: "flex", gap: 0, background: "rgba(255,255,255,.06)", border: "1px solid var(--line)", borderRadius: 16, padding: 4 }}>
@@ -1043,48 +835,6 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
           </div>
           <p style={{ textAlign: "center", color: "var(--dim)", fontSize: 13, margin: "20px 0 0" }}>{Icons.check} 30 días gratis, sin tarjeta, para probar el sistema completo en tu propio restaurante.</p>
 
-          <div style={{ marginTop: 56, marginBottom: 24, textAlign: "center" }}>
-            <span className="eyebrow">Incluidos en tu plan</span>
-            <h3 style={{ fontSize: "clamp(24px,3vw,32px)", fontWeight: 700, letterSpacing: "-.03em", margin: "10px 0 0" }}>Así funciona el Kiosco.</h3>
-          </div>
-          <div className="demo-screens">
-            <div className="demo-col">
-              <div className="demo-col-label">Kiosco</div>
-              <div className="demo-col-title">Autoservicio en pantalla, sin filas</div>
-              <div className="device-frame" style={{ width: 232 }}>
-                <div className="device-cam" />
-                <div className="device-screen">
-                  <div className="device-topbar">
-                    <b>HOLU Kiosco</b>
-                    <span>● Toca para pedir</span>
-                  </div>
-                  <div className="device-grid">
-                    {KIOSCO_ITEMS.map((it) => (
-                      <button type="button" key={it.id} className="device-tile" onClick={() => addKiosco(it.id)}>
-                        {kioscoCart[it.id] ? <span className="device-tile-qty">{kioscoCart[it.id]}</span> : null}
-                        <span className="device-tile-img"><DishImg name={it.img} alt={it.name} /></span>
-                        <b>{it.name}</b>
-                        <span>{clp(it.price)}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="device-bar">
-                    <div className="device-bar-row">
-                      <span>{kioscoCount} {kioscoCount === 1 ? "producto" : "productos"}</span>
-                      <b>{clp(kioscoTotal)}</b>
-                    </div>
-                    {kioscoSent ? (
-                      <div className="device-done" style={{ background: "rgba(167,139,250,.16)", color: "#c4b5fd" }}>{Icons.check} Enviado a cocina</div>
-                    ) : (
-                      <button type="button" className="device-cta" style={{ background: "linear-gradient(135deg,#a78bfa,#c4b5fd)", color: "#160f02" }} onClick={confirmKiosco} disabled={kioscoCount === 0}>
-                        Confirmar pedido →
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
 
         </div>
       </section>
@@ -1114,7 +864,7 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
           <div className="final-box">
             <div className="eyebrow">Todo tu restaurante, en un solo sistema</div>
             <h2>El restaurante moderno funciona con <span style={{ color: "var(--gold2)" }}>HOLU</span>.</h2>
-            <p>Mesa, camareros, cocina, caja y kiosco — todo por $19.990/mes, con 30 días gratis para probarlo.</p>
+            <p>Carta QR, cocina y administración — todo por $19.990/mes, con 30 días gratis para probarlo.</p>
             <div className="final-btns">
               <a className="btn primary" href="#precios">Quiero mi cuenta</a>
               <a className="btn wa" href={WA} target="_blank" rel="noopener noreferrer">{Icons.message} Hablar por WhatsApp</a>
@@ -1126,7 +876,7 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
       <footer className="footer">
         <div className="container footer-in">
           <span>© {new Date().getFullYear()} <span style={{ color: "var(--gold2)" }}>HOLU</span> fluye en tiempo real.</span>
-          <span>Mesas · Camareros · Cocina · Administración · Autoservicio</span>
+          <span>Carta QR · Cocina · Administración</span>
         </div>
         <div className="container footer-legal">
           <span>Servicio operado desde Chile · Ley N° 21.719 de Protección de Datos Personales</span>
