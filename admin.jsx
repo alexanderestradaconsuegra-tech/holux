@@ -541,7 +541,87 @@ const CSS = `
 .permission-table{display:block;overflow-x:auto}
 .audit,.integration-log{overflow-x:auto}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold2);outline-offset:2px;border-radius:6px}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}`;
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* ── Tema "glass" (solo oscuro): foto de restaurante + paneles de vidrio ─────────────────────────
+   Estilo guardado en autix-core/design/glass-ui (STYLE-GUIDE.md). El tema claro y la vista de
+   cocina NO cambian. Todo es CSS: no toca lógica, permisos ni datos.
+   Ojo: el vidrio de .main va en un pseudo-elemento porque un backdrop-filter en el propio .main
+   lo convertiría en el ancla de los modales (position:fixed) y quedarían atrapados dentro. */
+:root[data-theme="dark"] .app{
+  --gd-rim:rgb(255 236 212 / 31%);--gd-edge-light:rgb(255 242 225 / 49%);--gd-edge-shade:rgb(11 6 5 / 30%);--gd-gloss:rgb(255 237 213 / 13%);
+  --gd-frame:rgb(42 31 29 / 52%);--gd-rail:rgb(45 32 30 / 59%);--gd-card:rgb(47 36 34 / 53%);--gd-card-light:rgb(106 88 81 / 30%);
+  --gd-raised:rgb(80 67 61 / 82%);--gd-inner:rgb(78 61 56 / 49%);--gd-surface:#3b302c;
+  --gd-primary:#f3ddca;--gd-primary-ink:#231a16;--gd-pick:#f9eee0;--gd-pick-ink:#241b17;--gd-focus:#f9bf9b;--gd-shadow:10 4 3;
+  --line:rgb(243 221 198 / 19%);--text:#fff6e9;--muted:#e5d5c7;--dim:#cdbfb1;
+  --gold:#e8b14a;--gold2:#f1be58;--red:#ff9177;--red2:#ffb4a2;--green:#75dac0;--blue:#8db3ff;
+  --surface-solid:#3b302c;--sidebar-bg:rgb(45 32 30 / 59%);--mobile-top-bg:rgb(45 32 30 / 78%);
+  --shadow:0 6px 18px rgb(10 4 3 / 9%);
+  position:relative;isolation:isolate;gap:22px;padding:24px;background:none;font-variant-numeric:tabular-nums;
+}
+:root[data-theme="dark"] .app::before{
+  content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+    linear-gradient(116deg,rgb(73 48 37 / 35%),transparent 43%,rgb(162 101 63 / 24%) 76%,transparent 100%),
+    linear-gradient(0deg,rgb(53 33 25 / 34%),transparent 58%),
+    #40322b url(/fondo-restaurante.webp) center 60% / cover no-repeat;
+}
+/* Barra lateral: riel de vidrio flotante */
+:root[data-theme="dark"] .sidebar{
+  top:24px;height:calc(100dvh - 48px);padding:16px;overflow:auto;border:1px solid var(--gd-rim);border-radius:34px;
+  background:linear-gradient(148deg,var(--gd-gloss),transparent 19% 77%,color-mix(in srgb,var(--gd-gloss) 48%,transparent)),var(--gd-frame);
+  box-shadow:inset 1px 1px 1px var(--gd-edge-light),inset -1px -1px 1px var(--gd-edge-shade),inset 0 0 7px var(--gd-gloss),0 1px 3px rgb(var(--gd-shadow) / 17%),0 22px 72px rgb(var(--gd-shadow) / 22%);
+  backdrop-filter:blur(12px) saturate(1.24);-webkit-backdrop-filter:blur(12px) saturate(1.24);
+}
+:root[data-theme="dark"] .role-card{border-radius:20px;border:1px solid var(--line);background:var(--gd-inner);box-shadow:inset 0 1px 0 var(--gd-gloss)}
+:root[data-theme="dark"] .nav button{min-height:44px;padding:0 14px;border-radius:999px;color:var(--text);font-size:12.5px;font-weight:800}
+:root[data-theme="dark"] .nav button:hover:not(.on):not(.locked){background:var(--gd-inner)}
+:root[data-theme="dark"] .nav button.on{background:var(--gd-pick);color:var(--gd-pick-ink);box-shadow:inset 0 1px 0 #fff,0 2px 7px rgb(var(--gd-shadow) / 16%)}
+:root[data-theme="dark"] .side-footer{color:var(--muted)}
+/* Escenario principal: el vidrio vive en ::before (ver nota arriba) */
+:root[data-theme="dark"] .main{position:relative;padding:clamp(20px,2.4vw,34px);min-height:calc(100dvh - 48px);border-radius:34px;color:var(--text)}
+:root[data-theme="dark"] .main::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid var(--gd-rim);border-radius:34px;
+  background:linear-gradient(148deg,var(--gd-gloss),transparent 19% 77%,color-mix(in srgb,var(--gd-gloss) 48%,transparent)),var(--gd-frame);
+  box-shadow:inset 1px 1px 1px var(--gd-edge-light),inset -1px -1px 1px var(--gd-edge-shade),inset 0 0 7px var(--gd-gloss),0 1px 3px rgb(var(--gd-shadow) / 17%),0 22px 72px rgb(var(--gd-shadow) / 22%);
+  backdrop-filter:blur(12px) saturate(1.24);-webkit-backdrop-filter:blur(12px) saturate(1.24);
+}
+:root[data-theme="dark"] .title h1{font-family:Manrope,system-ui,sans-serif;font-size:clamp(29px,3.2vw,46px);font-weight:800;line-height:1.03;letter-spacing:-.062em}
+:root[data-theme="dark"] .title p{font-size:13px;color:var(--muted)}
+:root[data-theme="dark"] .operator{padding:6px 14px 6px 8px;border-radius:999px;border:1px solid var(--line);background:var(--gd-inner);box-shadow:inset 0 1px 0 var(--gd-gloss)}
+/* Paneles, KPIs y tarjetas: vidrio interior (sin blur propio: es translúcido sobre el escenario) */
+:root[data-theme="dark"] .kpi,:root[data-theme="dark"] .panel,:root[data-theme="dark"] .table-card,:root[data-theme="dark"] .message-card{
+  border:1px solid var(--gd-rim);border-radius:20px;
+  background:linear-gradient(144deg,var(--gd-card-light),transparent 66%),var(--gd-card);
+  box-shadow:inset 0 1px 1px var(--gd-edge-light),inset 0 -1px 1px var(--gd-edge-shade),0 6px 18px rgb(var(--gd-shadow) / 9%);
+}
+:root[data-theme="dark"] .panel h2{font-family:Manrope,system-ui,sans-serif;font-size:15px;font-weight:800;letter-spacing:-.024em}
+:root[data-theme="dark"] .kpi span{font-size:11px;font-weight:740;color:var(--muted)}
+:root[data-theme="dark"] .kpi strong{font-size:clamp(24px,2.4vw,34px);font-weight:820;letter-spacing:-.052em;line-height:1.05}
+:root[data-theme="dark"] .kpi small{font-size:10.5px;color:var(--muted)}
+/* Botones, campos, insignias y modales */
+:root[data-theme="dark"] .btn{border-radius:999px;min-height:40px;font-size:12px;font-weight:790}
+:root[data-theme="dark"] .btn.primary{background:var(--gd-primary);color:var(--gd-primary-ink)}
+:root[data-theme="dark"] .btn.primary:hover{filter:brightness(1.1)}
+:root[data-theme="dark"] .btn.ghost{background:var(--gd-raised);border:1px solid var(--gd-rim);color:var(--text)}
+:root[data-theme="dark"] .btn.danger{background:rgb(255 145 119 / 16%);color:var(--red2);border:1px solid rgb(255 145 119 / 30%)}
+:root[data-theme="dark"] .input,:root[data-theme="dark"] .select,:root[data-theme="dark"] .textarea{background:var(--gd-inner);border:1px solid var(--line);border-radius:12px}
+:root[data-theme="dark"] .badge{background:rgb(241 190 88 / 14%);color:var(--gold2)}
+:root[data-theme="dark"] .modal-backdrop{background:rgb(30 21 17 / 43%);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+:root[data-theme="dark"] .modal{background:var(--gd-surface);border:1px solid var(--gd-rim);border-radius:23px;box-shadow:0 20px 80px rgb(10 4 3 / 38%)}
+:root[data-theme="dark"] .mobile-top{margin:12px 12px 0;border:1px solid var(--gd-rim);border-radius:999px;background:var(--mobile-top-bg);backdrop-filter:blur(15px) saturate(1.35);-webkit-backdrop-filter:blur(15px) saturate(1.35)}
+/* Tablet y móvil: sin barra lateral (el admin ya la oculta en ≤1050px) */
+@media(max-width:1050px){
+  :root[data-theme="dark"] .app{grid-template-columns:1fr;gap:12px;padding:0 0 12px}
+  :root[data-theme="dark"] .main{margin:0 12px;min-height:0;border-radius:23px;padding:clamp(16px,3vw,24px)}
+  :root[data-theme="dark"] .main::before{border-radius:23px}
+}
+/* Accesibilidad: sin transparencia o con alto contraste, superficies sólidas */
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+  :root[data-theme="dark"] .sidebar,:root[data-theme="dark"] .main::before,:root[data-theme="dark"] .mobile-top{background:var(--gd-surface);backdrop-filter:none;-webkit-backdrop-filter:none}
+  :root[data-theme="dark"] .kpi,:root[data-theme="dark"] .panel,:root[data-theme="dark"] .table-card,:root[data-theme="dark"] .message-card{background:var(--gd-surface)}
+}
+@media print{:root[data-theme="dark"] .app::before,:root[data-theme="dark"] .main::before{display:none!important}}
+`;
 
 // One source of truth for what each role can reach — the sidebar nav, the
 // route guard and the login redirect all read the same table, so a role can
