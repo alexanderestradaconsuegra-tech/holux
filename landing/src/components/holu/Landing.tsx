@@ -21,7 +21,7 @@ import PageFx from "./PageFx";
 function HeroImage() {
   const common = { alt: "Un cliente escanea el QR de la mesa; el pedido aparece en la tablet de la camarera, en la pantalla de cocina y en la caja", sizes: "100vw", quality: 78 };
   const { props: { srcSet: desktop } } = getImageProps({ ...common, src: "/hero/hero-escritorio.webp", width: 1800, height: 1200 });
-  const { props: { srcSet: mobile, ...rest } } = getImageProps({ ...common, src: "/hero/hero-movil.webp", width: 1050, height: 1110 });
+  const { props: { srcSet: mobile, ...rest } } = getImageProps({ ...common, src: "/hero/hero-movil.webp", width: 910, height: 1127 });
   return (
     <picture>
       <source media="(min-width: 761px)" srcSet={desktop} />
@@ -161,6 +161,7 @@ export default function Landing() {
           <ol className="h-sig-grid">
             {SIGNALS.map((g, i) => (
               <li key={g.tag} className="h-sig" data-rv>
+                <Image className="h-sig-bg" src={g.bg} alt="" fill sizes="(max-width: 960px) 100vw, 600px" quality={78} />
                 <div className="h-sig-media" data-wide={g.img.includes("cocina")}>
                   <Image src={g.img} alt={g.alt} width={g.img.includes("cocina") ? 1440 : 540} height={g.img.includes("cocina") ? 900 : 1168} sizes="(max-width: 760px) 80vw, 300px" quality={86} />
                 </div>
