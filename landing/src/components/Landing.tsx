@@ -25,7 +25,7 @@ const metrics = [
 
 const benefits = [
   "Tus clientes piden solos desde el QR de la mesa: menos esperas y menos errores al tomar el pedido.",
-  "Una carta con fotos, alérgenos y notas por plato vende más que una carta de papel.",
+  "Una carta con fotos, alérgenos y notas por plato que cambias al instante, sin reimprimir nada.",
   "La cocina recibe cada pedido al instante, sin papelitos ni gritos.",
   "Si un cliente no usa el QR, el camarero le toma el pedido desde su celular; en el mostrador cobras en el momento.",
   "Caja con turnos, propinas, cuenta dividida y cuadre de efectivo. Boleta electrónica con tu propia cuenta de Tuu.",
@@ -84,18 +84,14 @@ const VIDEOS = [
 ];
 
 function VideoCard({ v, i }: { v: (typeof VIDEOS)[number]; i: number }) {
-  // El video solo se muestra si el archivo existe (si no, "Video en preparación").
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    fetch(v.src, { method: "HEAD" }).then((r) => { if (alive && r.ok) setReady(true); }).catch(() => {});
-    return () => { alive = false; };
-  }, [v.src]);
+  // El video se pide directo (poster + preload liviano). Solo si el navegador no
+  // puede cargarlo se muestra "Video en preparación".
+  const [failed, setFailed] = useState(false);
   return (
     <article className="video-card reveal" style={{ ["--d" as string]: i }}>
       <div className="video-frame">
-        {ready ? (
-          <video src={v.src} poster={v.poster} autoPlay muted loop playsInline preload="metadata" aria-label={v.title} />
+        {!failed ? (
+          <video src={v.src} poster={v.poster} autoPlay muted loop playsInline preload="metadata" aria-label={v.title} onError={() => setFailed(true)} />
         ) : (
           <div className="video-ph">
             <span className="video-play" aria-hidden="true">▶</span>
@@ -199,9 +195,9 @@ a{color:inherit;text-decoration:none}
 .btn.wa:active{transform:translateY(0) scale(.97);box-shadow:0 6px 16px rgba(37,211,102,.3)}
 
 .hero{position:relative;padding:80px 0 52px}
-.hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
 .eyebrow{color:var(--gold2);font-weight:600;letter-spacing:.12em;font-size:11px;text-transform:uppercase}
-.hero h1{font-size:clamp(48px,6.5vw,84px);font-weight:800;line-height:.88;letter-spacing:-.06em;margin:14px 0 18px;color:#fff;text-wrap:balance}
+.hero h1{font-size:clamp(46px,5.2vw,72px);font-weight:800;line-height:.95;letter-spacing:-.06em;margin:14px 0 18px;color:#fff;text-wrap:balance}
 .hero p{color:var(--muted);font-size:17px;line-height:1.75;max-width:520px}
 .cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
 .trust{display:flex;gap:18px;flex-wrap:wrap;margin-top:22px;color:var(--dim);font-size:13px;font-weight:500}
@@ -349,7 +345,8 @@ a{color:inherit;text-decoration:none}
    otra caja más repitiendo el mismo look que módulos, showcase y hub. */
 .faq-accordion{display:flex;flex-direction:column;border-top:1px solid var(--line)}
 .faq-item{border-bottom:1px solid var(--line)}
-.faq-btn{width:100%;background:none;border:0;color:var(--text);display:flex;justify-content:space-between;align-items:center;padding:22px 2px;font-size:16px;font-weight:600;cursor:pointer;text-align:left;gap:16px;transition:.2s ease}
+button{font-family:inherit}
+.faq-btn{width:100%;font-family:inherit;background:none;border:0;color:var(--text);display:flex;justify-content:space-between;align-items:center;padding:22px 2px;font-size:16px;font-weight:600;cursor:pointer;text-align:left;gap:16px;transition:.2s ease}
 .faq-btn:hover{color:var(--gold2)}
 .faq-answer{padding:0 2px 22px;color:var(--muted);line-height:1.75;font-size:14px;max-width:680px}
 .faq-icon{font-size:20px;color:var(--gold2);flex:0 0 auto;line-height:1}
@@ -365,7 +362,7 @@ a{color:inherit;text-decoration:none}
 .footer-in{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .footer-legal{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);color:var(--dim);font-size:12px}
 .footer-legal-links{display:flex;gap:16px}
-.footer-legal-links a{color:var(--dim)}
+.footer-legal-links a{color:var(--dim);display:inline-flex;align-items:center;min-height:44px}
 .footer-legal-links a:hover{color:var(--muted)}
 
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.82;transform:scale(1.03)}}
@@ -446,7 +443,8 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
 
 export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: string }) {
   const [openFaq, setOpenFaq] = useState(0);
-  const [form, setForm] = useState({ name: "", restaurant: "", email: "", phone: "", plan: "pro" });
+  const [form, setForm] = useState({ name: "", restaurant: "", email: "", phone: "", plan: "pro", website: "" });
+  const [openedAt] = useState(() => Date.now());
   const [formState, setFormState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [formError, setFormError] = useState("");
   const [billing, setBilling] = useState<"monthly" | "annual">("monthly");
@@ -498,9 +496,14 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
       const res = await fetch("/api/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, elapsed: Date.now() - openedAt }),
       });
       const data = await res.json().catch(() => null);
+      if (res.status === 429) {
+        setFormError("Recibimos muchos intentos desde tu conexión. Espera un rato o escríbenos por WhatsApp.");
+        setFormState("idle");
+        return;
+      }
       if (!res.ok || !data?.ok) throw new Error("sin cuenta creada");
       setFormState("done");
     } catch {
@@ -631,7 +634,7 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
           <p>Pon un QR en cada mesa y tu carta completa aparece en el celular del cliente, con fotos, alérgenos y notas para cocina. Pide cuando quiere, sin esperar al camarero y sin descargar nada.</p>
           <ul className="photo-list">
             {[
-              "Una carta con fotos que da hambre y sube el ticket promedio",
+              "Una carta con fotos que da hambre y siempre al día",
               "El cliente ve el estado de su pedido en vivo",
               "Llama al camarero o pide la cuenta desde el celular",
               "Cambias precios y disponibilidad al instante",
@@ -769,6 +772,9 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
               <form onSubmit={handleRegister}>
                 <h3 style={{ fontSize: 22, fontWeight: 700, letterSpacing: "-.03em", margin: "0 0 6px" }}>Quiero mi cuenta</h3>
                 <p style={{ color: "var(--muted)", fontSize: 14, margin: "0 0 22px", lineHeight: 1.6 }}>Completa tus datos y activa tu cuenta gratis por 30 días, sin tarjeta. Te llegan tus claves por correo y ya puedes entrar.</p>
+                <div aria-hidden="true" style={{ position: "absolute", left: "-9999px", width: 1, height: 1, overflow: "hidden" }}>
+                  <label>No completar este campo<input type="text" name="website" tabIndex={-1} autoComplete="off" value={form.website} onChange={e => setForm(f => ({ ...f, website: e.target.value }))} /></label>
+                </div>
                 <div className="form-field">
                   <label>Nombre del restaurante</label>
                   <input type="text" placeholder="Ej: La Trattoria" required value={form.restaurant} onChange={e => setForm(f => ({ ...f, restaurant: e.target.value }))} />
@@ -829,7 +835,7 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
                   </div>
                 ))}
               </div>
-              <p className="tier-roi">Ejemplo: con un ticket promedio de {clp(12000)}, atender solo 6 mesas más por noche gracias a pedidos más rápidos son cerca de {clp(72000)} extra cada noche — HOLU te sale {clp(PLAN.monthly)} al mes.</p>
+              <p className="tier-roi">Ejemplo: con un ticket de {clp(12000)}, HOLU ({clp(PLAN.monthly)} al mes) se paga con solo 2 pedidos.</p>
               <a className="btn wa" href={`${WA}?text=${encodeURIComponent(`Hola, quiero activar HOLU (${billing === "annual" ? `anual ${clp(PLAN.annual)}` : `mensual ${clp(PLAN.monthly)}`})`)}`} target="_blank" rel="noopener noreferrer" style={{ width: "100%", fontSize: 14, padding: "13px 18px" }}>{Icons.message} Activar por WhatsApp</a>
             </article>
           </div>
