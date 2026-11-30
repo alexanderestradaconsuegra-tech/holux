@@ -27,6 +27,13 @@
   ilustración sola), videos con voz si quieres (mismo nombre en `landing/public/videos/`), y revisar que la
   boleta electrónica con Tuu esté probada antes de anunciarla. Ver `landing/videos-src/README.md`.
 
+- **Admin: tema "glass" (30 nov.)**: fase 1 hecha, solo CSS y solo en tema oscuro (foto de restaurante de fondo,
+  riel lateral y escenario de vidrio, paneles, botones, modales). El tema claro y la vista de cocina siguen igual.
+  Estilo de referencia guardado en `autix-core/design/glass-ui` (STYLE-GUIDE.md). Fotos: `public/fondo-restaurante.webp`
+  (filtro ya horneado en la imagen). Pendiente: gráficos y vista de Ventas con el estilo de la referencia, agrupar la
+  navegación si crece de 11 pestañas, revisar contraste de cada pantalla con datos reales y probar en una tablet real
+  (el `backdrop-filter` pesa en equipos modestos; hay respaldo sólido con "reducir transparencia").
+
 ## Después
 - **WhatsApp en el aviso de fallos**: agregar en n8n `EVOLUTION_API_URL`,
   `EVOLUTION_API_KEY` y `EVOLUTION_ADMIN_INSTANCE`. Hoy el aviso sale solo por correo.
