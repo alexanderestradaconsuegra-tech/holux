@@ -109,7 +109,7 @@ export default function Planner() {
               <div className="h-screen">
                 {STEPS.map((s, i) => (
                   <div key={s.screen} className="h-scr" data-on={active === i}>
-                    <Image src={s.screen} alt={active === i ? s.alt : ""} fill sizes="270px" quality={82} style={{ objectFit: "cover", objectPosition: "top" }} />
+                    <Image src={s.screen} alt={active === i ? s.alt : ""} fill sizes="(max-width: 760px) 300px, 360px" quality={86} style={{ objectFit: "cover", objectPosition: "top" }} />
                   </div>
                 ))}
               </div>

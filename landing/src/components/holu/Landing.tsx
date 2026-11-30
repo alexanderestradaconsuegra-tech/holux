@@ -8,7 +8,7 @@
 import Image, { getImageProps } from "next/image";
 import "./landing.css";
 import { faqs } from "@/lib/faqs";
-import { BEFORE_AFTER, GAINS, PLAN, WA, clp } from "./data";
+import { BEFORE_AFTER, GAINS, SIGNALS, PLAN, WA, clp } from "./data";
 import Nav from "./Nav";
 import Planner from "./Planner";
 import DishFlow from "./DishFlow";
@@ -20,8 +20,8 @@ import PageFx from "./PageFx";
 
 function HeroImage() {
   const common = { alt: "Un cliente escanea el QR de la mesa; el pedido aparece en la tablet de la camarera, en la pantalla de cocina y en la caja", sizes: "100vw", quality: 78 };
-  const { props: { srcSet: desktop } } = getImageProps({ ...common, src: "/hero/hero-escritorio.webp", width: 1672, height: 941 });
-  const { props: { srcSet: mobile, ...rest } } = getImageProps({ ...common, src: "/hero/hero-movil.webp", width: 941, height: 1672 });
+  const { props: { srcSet: desktop } } = getImageProps({ ...common, src: "/hero/hero-escritorio.webp", width: 1800, height: 1200 });
+  const { props: { srcSet: mobile, ...rest } } = getImageProps({ ...common, src: "/hero/hero-movil.webp", width: 1050, height: 1110 });
   return (
     <picture>
       <source media="(min-width: 761px)" srcSet={desktop} />
@@ -80,7 +80,7 @@ export default function Landing() {
           <div className="h-hero-copy">
             <p className="h-pill">Carta QR · Cocina · Caja</p>
             <h1>Tus clientes piden <em>desde la mesa.</em></h1>
-            <p>La carta con fotos en el celular de tu cliente, el pedido directo a cocina y la cuenta lista en caja. Todo en un solo sistema, desde {clp(PLAN.annualMonthly)} al mes.</p>
+            <p>Carta con fotos en el celular, pedido directo a cocina, aviso al camarero cuando el plato está listo, llamado desde la mesa y reseñas de Google. Todo en un solo sistema, desde {clp(PLAN.annualMonthly)} al mes.</p>
             <div className="h-hero-cta">
               <a className="h-btn h-btn-accent" href="#registro">Prueba 30 días gratis</a>
               <a className="h-btn h-btn-light" href="#como">Ver cómo funciona</a>
@@ -152,6 +152,28 @@ export default function Landing() {
             </ul>
             <a className="h-btn h-btn-accent" href="#registro">Quiero probarlo gratis</a>
           </div>
+        </section>
+
+        <section className="h-sec h-wrap h-signals" aria-labelledby="signals-title">
+          <p className="h-eyebrow" data-rv>Lo que lo hace distinto</p>
+          <h2 id="signals-title" className="h-h2" data-rv>Cocina, mesa y equipo hablan entre sí.</h2>
+          <p className="h-sub" data-rv>No es solo una carta con QR. Cada paso avisa al siguiente, sin gritos ni papelitos.</p>
+          <ol className="h-sig-grid">
+            {SIGNALS.map((g, i) => (
+              <li key={g.tag} className="h-sig" data-rv>
+                <div className="h-sig-media" data-wide={g.img.includes("cocina")}>
+                  <Image src={g.img} alt={g.alt} width={g.img.includes("cocina") ? 1440 : 540} height={g.img.includes("cocina") ? 900 : 1168} sizes="(max-width: 760px) 80vw, 300px" quality={86} />
+                </div>
+                <div className="h-sig-copy">
+                  <span className="h-sig-n">{String(i + 1).padStart(2, "0")} · {g.tag}</span>
+                  <h3>{g.title}</h3>
+                  <p>{g.text}</p>
+                  <ul>{g.chips.map((c) => <li key={c}>{c}</li>)}</ul>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <a className="h-btn h-btn-accent" href="#registro">Probar todo esto gratis</a>
         </section>
 
         <section id="carta" className="h-sec h-wrap h-center" aria-labelledby="carta-title">

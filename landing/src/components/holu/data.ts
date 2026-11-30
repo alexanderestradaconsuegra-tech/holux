@@ -80,3 +80,39 @@ export const GAINS: { title: string; text: string }[] = [
   { title: "Cobras más rápido", text: "Cuenta, propina, división y boleta electrónica en el mismo lugar, sin pasar por papeles." },
   { title: "Tu carta, siempre al día", text: "Cambias precios, fotos y disponibilidad al instante, y se actualiza en todas las mesas." },
 ];
+
+/** Diferenciales del sistema. Todo lo que dice cada tarjeta existe hoy en la app (mesa.jsx / admin.jsx). */
+export const SIGNALS: { tag: string; title: string; text: string; img: string; alt: string; chips: string[] }[] = [
+  {
+    tag: "Cocina conectada",
+    title: "Tu cliente ve en qué va su plato.",
+    text: "Cocina marca cada pedido y el cliente lo sigue desde su mesa: recibido, preparando, listo. Se acaban los \"¿cuánto falta?\".",
+    img: "/app/pedido.webp",
+    alt: "Estado del pedido en vivo en el celular del cliente",
+    chips: ["Recibido", "Preparando", "Listo"],
+  },
+  {
+    tag: "Aviso al camarero",
+    title: "El plato sale y el camarero lo sabe.",
+    text: "Cuando cocina deja un plato listo, el panel avisa al equipo para retirarlo a tiempo y llevarlo caliente a la mesa.",
+    img: "/app/cocina.webp",
+    alt: "Pantalla de cocina con aviso de platos listos para servir",
+    chips: ["Pantalla de cocina en vivo", "Aviso de plato listo"],
+  },
+  {
+    tag: "Llamar al camarero",
+    title: "Agua, servilletas o una duda, sin levantar la mano.",
+    text: "Desde el celular el cliente avisa que necesita algo: más agua, retirar platos, una alergia o algo urgente. El equipo lo ve al instante.",
+    img: "/app/camarero.webp",
+    alt: "Pantalla Atención en mesa para llamar al camarero",
+    chips: ["Más agua", "Retirar platos", "Tengo una alergia"],
+  },
+  {
+    tag: "Cuenta y reseñas",
+    title: "Pide la cuenta y deja su opinión en el mismo lugar.",
+    text: "El cliente solicita el cobro desde la mesa. Conecta el enlace de reseñas de tu ficha de Google y su opinión llega directo, con el QR también en la boleta.",
+    img: "/app/resena.webp",
+    alt: "Pantalla de reseña con calificación de cinco estrellas",
+    chips: ["Solicitar cobro", "Enlace de reseñas de Google", "Calificaciones en tu panel"],
+  },
+];
