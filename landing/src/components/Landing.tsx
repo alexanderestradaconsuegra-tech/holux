@@ -157,39 +157,6 @@ const flow = [
   ["4", "Administración controla todo",       "Ventas, propinas, caja, cocina y operación conectados desde cualquier dispositivo."],
 ];
 
-// Hero: el viaje de un pedido de la Mesa 7, de la carta QR a cocina, camarero y caja.
-// Los platos y precios son los mismos de la carta de ejemplo (DISHES): 9.900 + 15.900 = 25.800.
-const HF_STEPS = 4;
-type HfTone = "idle" | "new" | "prep" | "done";
-const HF_TONE: Record<HfTone, { label: string; color: string }> = {
-  idle: { label: "En espera", color: "#a99f93" },
-  new:  { label: "Recibido",  color: "#8db3ff" },
-  prep: { label: "Preparando", color: "#f0d48d" },
-  done: { label: "Listo", color: "#34d399" },
-};
-const HF_CARDS = (step: number) => [
-  {
-    key: "cocina", title: "Cocina", hot: step >= 1 && step <= 2,
-    tone: (["idle", "new", "prep", "done"] as HfTone[])[step],
-    line1: step === 0 ? "Sin pedidos nuevos" : "ORD-0042 · Mesa 7",
-    line2: step === 0 ? "La pantalla está al día" : "1× Ceviche · 1× Lomo",
-  },
-  {
-    key: "camarero", title: "Camarero", hot: step === 1 || step === 3,
-    tone: (["idle", "new", "prep", "done"] as HfTone[])[step],
-    badge: step === 3 ? "Servir" : undefined,
-    line1: step === 0 ? "Sin llamados" : step === 3 ? "Llevar a Mesa 7" : "Mesa 7 hizo un pedido",
-    line2: step === 0 ? "Todo tranquilo en sala" : step === 3 ? "Pedido listo en cocina" : "Aviso en su celular",
-  },
-  {
-    key: "caja", title: "Caja", hot: step === 3,
-    tone: (step === 0 ? "idle" : step === 3 ? "done" : "new") as HfTone,
-    badge: step === 3 ? "Por cobrar" : step === 0 ? "Sin cuenta" : "Abierta",
-    line1: "Mesa 7",
-    line2: step === 0 ? "Cuenta $0" : "Cuenta $25.800",
-  },
-];
-
 const WA = "https://wa.me/56992103974";
 
 const CSS = `
@@ -221,7 +188,7 @@ a{color:inherit;text-decoration:none}
 .hero{position:relative;padding:80px 0 52px}
 .hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
 .eyebrow{color:var(--gold2);font-weight:600;letter-spacing:.12em;font-size:11px;text-transform:uppercase}
-.hero h1{font-size:clamp(36px,3.9vw,56px);font-weight:800;line-height:.95;letter-spacing:-.06em;margin:14px 0 18px;color:#fff;text-wrap:balance}
+.hero h1{font-size:clamp(34px,3.5vw,50px);font-weight:800;line-height:.95;letter-spacing:-.06em;margin:14px 0 18px;color:#fff;text-wrap:balance}
 .hero p{color:var(--muted);font-size:17px;line-height:1.75;max-width:520px}
 .cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
 .trust{display:flex;gap:18px;flex-wrap:wrap;margin-top:22px;color:var(--dim);font-size:13px;font-weight:500}
@@ -232,29 +199,11 @@ a{color:inherit;text-decoration:none}
 .metric b{display:block;font-size:28px;font-weight:700;color:var(--gold2);line-height:1}
 .metric span{display:block;color:var(--muted);margin-top:6px;line-height:1.4;font-size:13px}
 
-/* HERO FLOW: carta QR conectada con cocina, camarero y caja */
-.hf{position:relative;width:100%;max-width:560px;margin:0 auto}
-.hf-photo{position:relative;border-radius:24px;overflow:hidden;aspect-ratio:1.11;background:#0c0905;box-shadow:0 40px 100px rgba(0,0,0,.6),0 0 0 1px rgba(240,212,141,.1);--cl:.16;--cw:.74}
-.hf-stack{position:absolute;top:0;height:100%;left:calc(var(--cl) / var(--cw) * -100%);width:calc(100% / var(--cw))}
-.hf-stack img{position:absolute;display:block;max-width:none}
-.hf-base{left:0;top:0;width:100%;height:100%;object-fit:cover}
-.hf-screen{left:49.22%;top:7.91%;width:22.14%;height:64.84%;transition:opacity .6s ease}
-.hf-screen.b{opacity:0}
-.hf-screen.b.on{opacity:1}
-.hf-fade{position:absolute;inset:auto 0 0 0;height:30%;background:linear-gradient(to bottom,transparent,rgba(6,6,5,.82));pointer-events:none}
-.hf-wires{display:block;width:100%;height:46px;margin-top:-1px;overflow:visible}
-.hf-wires path{fill:none;stroke:rgba(240,212,141,.22);stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
-.hf-wires path.hot{stroke:var(--gold2);stroke-dasharray:6 8;animation:hfDash 1s linear infinite;filter:drop-shadow(0 0 6px rgba(240,212,141,.55))}
-@keyframes hfDash{to{stroke-dashoffset:-14}}
-.hf-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.hf-card{position:relative;padding:13px 13px 14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line);transition:border-color .4s ease,background .4s ease,box-shadow .4s ease;min-width:0}
-.hf-card.hot{border-color:rgba(240,212,141,.55);background:rgba(240,212,141,.07);box-shadow:0 0 0 4px rgba(240,212,141,.06),0 18px 40px rgba(0,0,0,.35)}
-.hf-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}
-.hf-card-head b{font-size:13px;font-weight:700;letter-spacing:-.01em;color:var(--text)}
-.hf-badge{font-size:10.5px;font-weight:700;border-radius:999px;padding:3px 8px;white-space:nowrap;border:1px solid currentColor;background:rgba(255,255,255,.04)}
-.hf-card p{margin:0;font-size:12.5px;line-height:1.4;color:var(--text);max-width:none;font-weight:600}
-.hf-card small{display:block;margin-top:3px;font-size:11.5px;line-height:1.4;color:var(--muted)}
-@media(prefers-reduced-motion:reduce){.hf-screen,.hf-card{transition:none}.hf-wires path.hot{animation:none}}
+/* HERO con foto de fondo (sin movimiento) */
+.hero-bg{position:relative;isolation:isolate;overflow:hidden;padding:0;display:flex;align-items:center;min-height:clamp(560px,min(52vw,92vh),820px)}
+.hero-bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:right center;z-index:-2}
+.hero-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(6,6,5,.94) 0%,rgba(6,6,5,.88) 30%,rgba(6,6,5,.55) 46%,rgba(6,6,5,.12) 62%,rgba(6,6,5,0) 76%),linear-gradient(to top,#050504 0%,rgba(5,5,4,0) 16%)}
+.hero-copy{position:relative;z-index:1;max-width:540px;padding:96px 0 88px}
 
 /* STATS */
 
@@ -440,7 +389,6 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
 @media(max-width:960px){
   .nav-links a:not(.btn){display:none}
   .nav-in{height:80px}
-  .hero{padding:48px 0 28px}
   .hero-grid,.split,.register-wrap{grid-template-columns:1fr}
   .hero h1{font-size:clamp(36px,9vw,56px)}
   .hero p{font-size:15px}
@@ -448,18 +396,15 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
   .flow-track{grid-template-columns:1fr}
   .section{padding:52px 0}
   .section-head{display:block}
-  .hero-grid{gap:28px}
   .trust{display:none}
-  .hf-photo{aspect-ratio:1.05;--cl:.2;--cw:.7}
-  .hf-wires{display:none}
-  .hf-cards{grid-template-columns:1fr;gap:8px;margin-top:10px}
-  .hf-card{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center;padding:11px 14px}
-  .hf-card-head{display:contents}
-  .hf-card-head b{grid-column:1;grid-row:1;font-size:12px;color:var(--gold2);letter-spacing:.04em;text-transform:uppercase}
-  .hf-badge{grid-column:2;grid-row:1 / span 2;justify-self:end}
-  .hf-card p{grid-column:1;grid-row:2;margin-top:2px}
-  .hf-card small{display:none}
+  .hero-bg{display:flex;flex-direction:column-reverse;align-items:stretch;min-height:0;padding:40px 0 0}
+  .hero-copy{max-width:none;padding:0 0 4px}
+  .hero-bgimg{position:relative;inset:auto;z-index:0;height:auto;aspect-ratio:1672/941;object-position:center;margin-top:-30px;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 24%,#000 88%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 24%,#000 88%,transparent 100%)}
+  .hero-shade{display:none}
   .register-section{padding:52px 0}
+}
+@media(max-width:760px){
+  .hero-bgimg{aspect-ratio:941/1672;margin-top:-210px;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 26%,#000 92%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 26%,#000 92%,transparent 100%)}
 }
 `;
 
@@ -487,16 +432,6 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
     window.addEventListener("scroll", update, { passive: true });
     update();
     return () => { io.disconnect(); window.removeEventListener("scroll", update); };
-  }, []);
-
-  const [demoStep, setDemoStep] = useState(0);
-  useEffect(() => {
-    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-      setDemoStep(HF_STEPS - 1); // sin movimiento: se muestra el pedido ya completo
-      return;
-    }
-    const t = setInterval(() => setDemoStep((s) => (s + 1) % HF_STEPS), 2800);
-    return () => clearInterval(t);
   }, []);
 
   // Anima cada sección al entrar en pantalla mientras el usuario baja,
@@ -577,9 +512,15 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
         </div>
       </nav>
 
-      <header id="top" className="hero">
-        <div className="container hero-grid">
-          <div>
+      <header id="top" className="hero hero-bg">
+        <picture>
+          <source media="(max-width:760px)" srcSet="/hero/hero-movil.webp" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="hero-bgimg" src="/hero/hero-escritorio.webp" alt="Un cliente escanea el QR de la mesa con su celular; el pedido aparece en la tablet de la camarera, en la pantalla de cocina y en la caja" width={1672} height={941} fetchPriority="high" />
+        </picture>
+        <div className="hero-shade" />
+        <div className="container">
+          <div className="hero-copy">
             <div className="eyebrow">Para restaurantes, cafés y bares</div>
             <h1>Tus clientes piden desde la mesa. <span style={{ color: "var(--gold2)" }}>Tu&nbsp;cocina, tu equipo y tu&nbsp;caja</span> lo ven al instante.</h1>
             <p>Carta QR con fotos, pantalla de cocina y caja en un solo sistema. Sin instalar nada y desde $19.990 al mes.</p>
@@ -592,42 +533,7 @@ export default function Landing({ adminUrl }: { n8nBase?: string; adminUrl?: str
               <span><i className="dot" />Listo en minutos, desde el navegador</span>
             </div>
           </div>
-
-          <div className="hf" role="img" aria-label="Un cliente escanea el QR de la mesa, elige platos en su celular y el pedido llega a la cocina, al camarero y a la caja">
-            <div className="hf-photo">
-              <div className="hf-stack">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="hf-base" src="/hero/hero-carta-qr.webp" alt="" width={1536} height={1024} fetchPriority="high" />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="hf-screen" src="/hero/hero-pantalla-a.webp" alt="" width={340} height={664} />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className={`hf-screen b${demoStep >= 1 ? " on" : ""}`} src="/hero/hero-pantalla-b.webp" alt="" width={340} height={664} />
-              </div>
-              <div className="hf-fade" />
-            </div>
-            <svg className="hf-wires" viewBox="0 0 100 46" preserveAspectRatio="none" aria-hidden="true">
-              <path className={demoStep >= 1 && demoStep <= 2 ? "hot" : ""} d="M62 0 V16 H16.7 V46" />
-              <path className={demoStep === 1 || demoStep === 3 ? "hot" : ""} d="M62 0 V16 H50 V46" />
-              <path className={demoStep === 3 ? "hot" : ""} d="M62 0 V16 H83.3 V46" />
-            </svg>
-            <div className="hf-cards" aria-hidden="true">
-              {HF_CARDS(demoStep).map((c) => {
-                const t = HF_TONE[c.tone];
-                return (
-                  <article className={`hf-card${c.hot ? " hot" : ""}`} key={c.key}>
-                    <div className="hf-card-head">
-                      <b>{c.title}</b>
-                      <span className="hf-badge" style={{ color: t.color }}>{c.badge ?? t.label}</span>
-                    </div>
-                    <p>{c.line1}</p>
-                    <small>{c.line2}</small>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
         </div>
-
       </header>
 
       <section id="videos" className="section">
