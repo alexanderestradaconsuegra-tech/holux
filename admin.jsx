@@ -1321,14 +1321,8 @@ function useBackofficeState(authToken = null) {
   // decides when the table is settled — taking the money, closing the orders
   // and freeing the table have to happen together, or a half-paid table could
   // be released to the next diners.
-  const payTablePart = async (tableId, amount, tipAmt, method, staffUserId) => {
-    const rows = await supaRpc("pay_table_part", {
-      p_table_id: tableId,
-      p_amount: Math.round(amount),
-      p_tip: Math.round(tipAmt || 0),
-      p_method: method,
-      p_staff_id: isStaffUuid(staffUserId) ? staffUserId : null,
-    }, authToken);
+  const payVia = async (rpc, tableId, params, authT) => {
+    const rows = await supaRpc(rpc, params, authT);
     const r = Array.isArray(rows) ? rows[0] : rows;
     if (r?.settled) {
       setTables((rows2) => rows2.map((t) => t.id === tableId
@@ -1339,6 +1333,21 @@ function useBackofficeState(authToken = null) {
     refreshCashSession();
     return r || { paid: 0, remaining: 0, settled: false };
   };
+  const payTablePart = (tableId, amount, tipAmt, method, staffUserId) => payVia("pay_table_part", tableId, {
+    p_table_id: tableId,
+    p_amount: Math.round(amount),
+    p_tip: Math.round(tipAmt || 0),
+    p_method: method,
+    p_staff_id: isStaffUuid(staffUserId) ? staffUserId : null,
+  }, authToken);
+  // Dividir por plato: viaja QUÉ platos se cobran; el monto lo calcula la base.
+  const payTableItems = (tableId, items, tipAmt, method, staffUserId) => payVia("pay_table_items", tableId, {
+    p_table_id: tableId,
+    p_items: items.map((i) => ({ id: i.id, qty: i.qty })),
+    p_tip: Math.round(tipAmt || 0),
+    p_method: method,
+    p_staff_id: isStaffUuid(staffUserId) ? staffUserId : null,
+  }, authToken);
 
   // Pedido tomado por el personal (mesa o mostrador). El servidor arma el precio y el
   // restaurante; aquí solo viajan platos, cantidades y notas.
@@ -1360,7 +1369,7 @@ function useBackofficeState(authToken = null) {
     return res;
   };
 
-  return { orders, calls, messages, menuItems, tables, createStaffOrder, staffList, cashSession, inventory, qrTokens, expenses, authToken, attendCall, resolveMessage, updateOrderStatus, cancelOrder, payTablePart, saveMenuItem, toggleMenuAvailability, deleteMenuItem, importMenuItems, setTableTip, openCash, closeCash, changeTurn, closeTurn, addExpense, updateInventoryStock, toggleQr, regenerateQr, assignWaiter };
+  return { orders, calls, messages, menuItems, tables, createStaffOrder, payTableItems, staffList, cashSession, inventory, qrTokens, expenses, authToken, attendCall, resolveMessage, updateOrderStatus, cancelOrder, payTablePart, saveMenuItem, toggleMenuAvailability, deleteMenuItem, importMenuItems, setTableTip, openCash, closeCash, changeTurn, closeTurn, addExpense, updateInventoryStock, toggleQr, regenerateQr, assignWaiter };
 }
 
 function Layout({ role, staffId, tab, setTab, onLogout, children, authed, restaurantName, deliveryEnabled }) {
@@ -1486,6 +1495,10 @@ function CobrarModal({ table, state, staffId, onClose }) {
   const [custom, setCustom] = useState("");
   const [status, setStatus] = useState(null);
   const [lines, setLines] = useState([]);
+  // Dividir por plato: lo que queda por cobrar de cada línea y lo que se va marcando para este pago.
+  const [itemRows, setItemRows] = useState([]);
+  const [pick, setPick] = useState({});
+  const [mode, setMode] = useState("equal");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState(null);
@@ -1502,10 +1515,13 @@ function CobrarModal({ table, state, staffId, onClose }) {
 
   const load = async () => {
     try {
-      const [rows, orders] = await Promise.all([
+      const [rows, orders, byItem] = await Promise.all([
         supaRpc("table_bill_status", { p_table_id: table.id }, authToken),
         supaGet(`orders?restaurant_id=eq.${getRestaurantId()}&table_id=eq.${table.id}&paid_at=is.null&status=neq.cancelled&select=id,order_items(dish_name,qty,unit_price)&order=created_at.asc`, authToken),
+        // Si esta función falla, el cobro normal y por partes iguales siguen funcionando.
+        supaRpc("table_items_status", { p_table_id: table.id }, authToken).catch(() => []),
       ]);
+      setItemRows(Array.isArray(byItem) ? byItem : []);
       const s = Array.isArray(rows) ? rows[0] : rows;
       setStatus({ bill: s?.bill || 0, paid: s?.paid || 0, remaining: s?.remaining || 0, tipPaid: s?.tip_paid || 0 });
       if (Array.isArray(orders)) {
@@ -1567,17 +1583,31 @@ function CobrarModal({ table, state, staffId, onClose }) {
   // whatever remains, which absorbs the rounding.
   const share = Math.floor(bill / Math.max(1, parts));
   const suggested = remaining < share * 2 ? remaining : share;
-  const amount = split ? (custom !== "" ? Math.round(Number(custom)) || 0 : suggested) : remaining;
+  // Por plato: lo ya cobrado por plato, y si se puede (no se mezcla con pagos por monto).
+  const itemPaid = itemRows.reduce((a, r) => a + (r.paid_qty || 0) * (r.unit_price || 0), 0);
+  const canItems = itemRows.length > 0 && paid <= itemPaid;
+  const canEqual = itemPaid === 0;
+  const effMode = !canItems ? "equal" : !canEqual ? "items" : mode;
+  const pickedUnits = itemRows.reduce((a, r) => a + (pick[r.order_item_id] || 0), 0);
+  const leftUnits = itemRows.reduce((a, r) => a + (r.left_qty || 0), 0);
+  const pickedSum = itemRows.reduce((a, r) => a + (pick[r.order_item_id] || 0) * (r.unit_price || 0), 0);
+  // Igual que la base: si se marca todo lo que queda, este pago salda el resto de la cuenta.
+  const pickedAmount = pickedUnits > 0 && pickedUnits >= leftUnits ? remaining : Math.min(pickedSum, remaining);
+  const byItemMode = split && effMode === "items";
+  const amount = byItemMode ? pickedAmount : split ? (custom !== "" ? Math.round(Number(custom)) || 0 : suggested) : remaining;
   const chargeNow = amount + tipNow;
-  const canCharge = cajaAbierta && remaining > 0 && !busy;
+  const canCharge = cajaAbierta && remaining > 0 && !busy && (!byItemMode || pickedUnits > 0);
 
   const handleCharge = async () => {
+    if (byItemMode && pickedUnits <= 0) return setErr("Marca al menos un plato");
     if (!amount || amount <= 0) return setErr("Monto inválido");
     if (amount > remaining) return setErr(`No puede superar lo que falta (${money(remaining)})`);
     setBusy(true); setErr("");
     try {
-      const r = await state.payTablePart(table.id, amount, tipNow, method, staffId);
-      setCustom("");
+      const r = byItemMode
+        ? await state.payTableItems(table.id, itemRows.filter((x) => pick[x.order_item_id] > 0).map((x) => ({ id: x.order_item_id, qty: pick[x.order_item_id] })), tipNow, method, staffId)
+        : await state.payTablePart(table.id, amount, tipNow, method, staffId);
+      setCustom(""); setPick({});
       if (r.settled) {
         setDone({ amount: chargeNow, method });
         if (r.ticket_id) {
@@ -1666,28 +1696,76 @@ function CobrarModal({ table, state, staffId, onClose }) {
 
         {split && (
           <div className="config-card" style={{ marginBottom: 12 }}>
-            <b style={{ fontSize: 13, color: "var(--muted)" }}>DIVIDIR EN</b>
-            <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
-              {[2, 3, 4, 5].map((n) => (
-                <button key={n} className={`btn ${parts === n ? "primary" : "ghost"}`} onClick={() => { setParts(n); setCustom(""); }}>{n}</button>
-              ))}
-            </div>
-            <div className="field" style={{ marginTop: 12 }}>
-              <label>Monto de este pago {custom === "" && <span style={{ color: "var(--dim)", fontWeight: 400 }}>(sugerido {money(suggested)})</span>}</label>
-              <input className="input" type="number" min="1" max={remaining} value={custom} onChange={(e) => setCustom(e.target.value)} placeholder={String(suggested)} />
-            </div>
-            <p style={{ color: "var(--dim)", fontSize: 12, lineHeight: 1.5, margin: "10px 0 0" }}>
-              Cada pago se registra por separado con su método. La propina se cobra una sola vez, en el primer pago. La mesa se libera sola cuando esté todo pagado.
-            </p>
+            {canItems && (
+              <div role="tablist" aria-label="Cómo dividir" style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+                <button role="tab" aria-selected={effMode === "equal"} disabled={!canEqual} className={`btn ${effMode === "equal" ? "primary" : "ghost"}`} style={{ flex: 1, minHeight: 44, opacity: canEqual ? 1 : .45 }} onClick={() => { setMode("equal"); setErr(""); }}>Partes iguales</button>
+                <button role="tab" aria-selected={effMode === "items"} className={`btn ${effMode === "items" ? "primary" : "ghost"}`} style={{ flex: 1, minHeight: 44 }} onClick={() => { setMode("items"); setErr(""); }}>Por plato</button>
+              </div>
+            )}
+            {effMode === "items" ? (
+              <div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <b style={{ fontSize: 13, color: "var(--muted)" }}>MARCA LO QUE PAGA ESTA PERSONA</b>
+                  {leftUnits > 0 && <button className="btn ghost" style={{ fontSize: 12, padding: "6px 10px" }} onClick={() => setPick(Object.fromEntries(itemRows.filter((r) => r.left_qty > 0).map((r) => [r.order_item_id, r.left_qty])))}>Todo lo que queda</button>}
+                </div>
+                <div style={{ marginTop: 8 }}>
+                  {itemRows.map((r) => {
+                    const n = pick[r.order_item_id] || 0;
+                    const gone = r.left_qty <= 0;
+                    const set = (v) => { setErr(""); setPick((p0) => ({ ...p0, [r.order_item_id]: Math.max(0, Math.min(r.left_qty, v)) })); };
+                    return (
+                      <div key={r.order_item_id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderBottom: "1px solid var(--line)", opacity: gone ? .45 : 1 }}>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, fontSize: 14 }}>{r.dish_name}</div>
+                          <div style={{ color: "var(--muted)", fontSize: 12 }}>
+                            {money(r.unit_price)} c/u{r.paid_qty > 0 ? ` · ${gone ? "pagado" : `quedan ${r.left_qty} de ${r.qty}`}` : r.qty > 1 ? ` · ${r.qty} unidades` : ""}
+                          </div>
+                        </div>
+                        {gone ? <span style={{ color: "var(--green)", fontSize: 13, fontWeight: 700 }}>✓ Pagado</span> : (
+                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            <button className="btn ghost" aria-label={`Quitar uno de ${r.dish_name}`} disabled={n <= 0} style={{ width: 44, height: 44, padding: 0, fontSize: 20 }} onClick={() => set(n - 1)}>−</button>
+                            <b aria-live="polite" style={{ minWidth: 22, textAlign: "center", fontSize: 16 }}>{n}</b>
+                            <button className="btn ghost" aria-label={`Agregar uno de ${r.dish_name}`} disabled={n >= r.left_qty} style={{ width: 44, height: 44, padding: 0, fontSize: 20 }} onClick={() => set(n + 1)}>+</button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="receipt-row receipt-total" style={{ margin: "12px 0 0" }}><span>Esta persona paga</span><b>{money(pickedAmount)}</b></div>
+                <p style={{ color: "var(--dim)", fontSize: 12, lineHeight: 1.5, margin: "10px 0 0" }}>
+                  Para un plato que comparten varios, usa «Partes iguales» o cobra un monto. Cada persona paga con su método; la propina se cobra una sola vez, en el primer pago. Se emite una sola boleta por mesa, al pagar la última parte.
+                </p>
+              </div>
+            ) : (
+              <>
+                <b style={{ fontSize: 13, color: "var(--muted)" }}>DIVIDIR EN</b>
+                <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+                  {[2, 3, 4, 5].map((n) => (
+                    <button key={n} className={`btn ${parts === n ? "primary" : "ghost"}`} onClick={() => { setParts(n); setCustom(""); }}>{n}</button>
+                  ))}
+                </div>
+                <div className="field" style={{ marginTop: 12 }}>
+                  <label>Monto de este pago {custom === "" && <span style={{ color: "var(--dim)", fontWeight: 400 }}>(sugerido {money(suggested)})</span>}</label>
+                  <input className="input" type="number" min="1" max={remaining} value={custom} onChange={(e) => setCustom(e.target.value)} placeholder={String(suggested)} />
+                </div>
+                <p style={{ color: "var(--dim)", fontSize: 12, lineHeight: 1.5, margin: "10px 0 0" }}>
+                  Cada pago se registra por separado con su método. La propina se cobra una sola vez, en el primer pago. La mesa se libera sola cuando esté todo pagado.
+                </p>
+              </>
+            )}
           </div>
         )}
 
         {err && <p style={{ color: "var(--red2)", fontSize: 13, margin: "0 0 10px" }}>{err}</p>}
 
-        <button className="btn primary" style={{ width: "100%", padding: "15px 0", fontSize: 16, marginTop: 4 }} onClick={handleCharge} disabled={!canCharge}>
-          {busy ? "Cobrando..." : `Cobrar ${money(chargeNow)} · ${method}`}
-        </button>
-        {tipNow > 0 && <p style={{ color: "var(--dim)", fontSize: 12, textAlign: "center", margin: "8px 0 0" }}>Incluye {money(tipNow)} de propina</p>}
+        {/* Fijo al borde inferior del cuadro: con una lista larga de platos el botón no queda escondido. */}
+        <div style={{ position: "sticky", bottom: -18, margin: "0 -18px -18px", padding: "10px 18px 18px", background: "var(--surface-solid)", borderTop: "1px solid var(--line)", borderRadius: "0 0 26px 26px" }}>
+          <button className="btn primary" style={{ width: "100%", padding: "15px 0", fontSize: 16 }} onClick={handleCharge} disabled={!canCharge}>
+            {busy ? "Cobrando..." : `Cobrar ${money(chargeNow)} · ${method}`}
+          </button>
+          {tipNow > 0 && <p style={{ color: "var(--dim)", fontSize: 12, textAlign: "center", margin: "8px 0 0" }}>Incluye {money(tipNow)} de propina</p>}
+        </div>
       </div>
     </div>
   );

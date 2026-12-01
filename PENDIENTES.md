@@ -38,7 +38,7 @@
 - **WhatsApp en el aviso de fallos**: agregar en n8n `EVOLUTION_API_URL`,
   `EVOLUTION_API_KEY` y `EVOLUTION_ADMIN_INSTANCE`. Hoy el aviso sale solo por correo.
   (La misma `EVOLUTION_ADMIN_INSTANCE` activa el aviso de cuentas nuevas.)
-- Dividir la cuenta por ítem.
+- ~~Dividir la cuenta por ítem~~: hecho el 1 dic. (pestaña «Por plato» en el cobro; migración `20261201120000_split_bill_by_item.sql`). Limitaciones: un plato compartido entre varios se cobra con «Partes iguales» o por monto; una sola boleta por mesa (si cada persona pidiera la suya, hay que emitir un ticket por pago).
 - ~~Rate limit en el registro gratis~~: hecho el 1 dic. (3 por hora por IP, 1 por correo al día, 40 por hora global; ver `n8n/README-registro-gratis.md` §5). Falta solo el captcha si vuelve a abusarse.
 - Probar boleta real con una clave de pruebas de Tuu.
 - `Save Basket` (delivery) arma el JSON a mano: arreglar antes de activar delivery a un cliente.

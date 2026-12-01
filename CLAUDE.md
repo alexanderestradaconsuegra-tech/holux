@@ -46,6 +46,9 @@ token global compartido) y aislamiento por `restaurant_id` vía RLS.
   pagar el saldo completo). Nunca sumes totales de caja en el navegador ni hagas
   PATCH a `cash_sessions` con montos: los totales solo los mueve un cobro dentro
   de la base. Gastos → `add_cash_expense`, cierre → `close_cash_session`.
+- Dividir por plato (dic. 2026): `pay_table_items` (qué platos y cuántas unidades; el monto lo calcula la
+  base) registra en `table_item_payments` y delega en `pay_table_part`, así que caja, propina, cierre y
+  boleta no cambian. No se mezcla con la división por monto en la misma mesa. Una boleta por mesa.
 - `p_amount` es consumo; la propina va aparte en `p_tip` y se cobra una sola vez
   por mesa. El efectivo esperado (`cash_session_expected`) es solo efectivo.
 
