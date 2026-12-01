@@ -55,6 +55,11 @@ otros pedidos, ni su teléfono o dirección de vuelta.
 
 ## 3. Configurar el webhook en MercadoPago
 
+> **Actualización (1 dic. 2026):** no hace falta configurar un webhook global. Cada preferencia de pago ya lleva su
+> propio `notification_url` con `?restaurant_id=...`, y n8n ignora (responde 200) las notificaciones que no traen
+> el restaurante. Además la confirmación pasa por `claim_delivery_payment_checked`, que exige que el pago sea del
+> mismo restaurante y cubra el total del pedido. Prueba de punta a punta: `n8n/PRUEBA-DELIVERY.md`.
+
 MercadoPago → Tus integraciones → tu aplicación → **Webhooks**.
 
 - URL: `https://n8n-n8n.fa2cjf.easypanel.host/webhook/mp-delivery-webhook`

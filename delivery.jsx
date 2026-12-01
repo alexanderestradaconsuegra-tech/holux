@@ -289,7 +289,9 @@ function Ordering() {
     <p style={S.muted}>Falta identificar el restaurante. La dirección debe terminar en <b>?r=CODIGO</b>.</p>
   </Card></Shell>;
 
-  if (cfg.enabled === false) return <Shell><Card>
+  // Delivery es del plan Completo: solo se ofrece si está encendido de verdad (antes un restaurante sin
+  // configurar mostraba la carta y el pedido recién fallaba al pagar).
+  if (cfg.enabled !== true) return <Shell><Card>
     <div style={{ fontSize: 56 }}>🚧</div>
     <h2 style={S.h2}>Delivery no disponible</h2>
     <p style={S.muted}>{rest.name} no está tomando pedidos a domicilio en este momento.</p>

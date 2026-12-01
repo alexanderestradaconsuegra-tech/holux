@@ -29,6 +29,12 @@
   un servicio de EasyPanel para la página de pedidos (`Dockerfile.delivery`) y confirmar `DELIVERY_PUBLIC_URL`.
   El plan anual (Básico $142.800, Completo $190.800) se cobra a mano por WhatsApp.
 
+- **Prueba completa del delivery (1 dic.)**: preparada (`n8n/PRUEBA-DELIVERY.md`). Restaurante `prueba-delivery` creado
+  aparte de la demo, base/n8n/página/panel probados con simulaciones y ejecuciones reales hasta el pago. **Falta tu
+  parte con MercadoPago de prueba**: cargar el token de pruebas, hacer el pedido, pagar con el comprador de prueba y
+  los dos casos de falla (rechazo y reintento). También confirmar que `https://delivery.holu.pro/version.txt` abre
+  (el servicio de EasyPanel con `Dockerfile.delivery`) y que la clave de Google Maps permite ese dominio.
+
 - **Landing (25 nov.)**: sin plan A Medida, con copy de venta, 4 videos del sistema real y carta con platos
   ilustrados. Pendiente tuyo: fotos reales de platos (`landing/public/platos/<nombre>.jpg` reemplaza la
   ilustración sola), videos con voz si quieres (mismo nombre en `landing/public/videos/`), y revisar que la

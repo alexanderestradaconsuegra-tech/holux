@@ -200,12 +200,15 @@ suscripción o por registro gratis. No es opcional, es bloqueante.
   pedido de prueba completo con un token de pruebas de MercadoPago (cobro →
   webhook `mp-delivery-webhook` → pedido en cocina); (4) confirmar
   `DELIVERY_PUBLIC_URL` en n8n.
-- **`mp-delivery-webhook`**: el `restaurant_id` para elegir qué token de
-  MercadoPago usar al verificar un pago viene del query string de la propia
-  notificación. El daño está acotado porque igual se re-verifica el pago
-  contra la API real de MercadoPago con ese token, pero sería más prolijo
-  derivarlo del `delivery_requests` asociado al pago en vez de confiar en el
-  query param.
+- **`mp-delivery-webhook`** (1 dic. 2026): el `restaurant_id` con el que se elige el token de MercadoPago sigue
+  viniendo del query string de la notificación, pero ya no se confía en él: el pago se re-verifica contra la API
+  de MercadoPago y `claim_delivery_payment_checked` (solo `service_role`) exige que el pedido sea de ESE
+  restaurante y que el monto pagado cubra el total; si no, falla con `delivery_payment_mismatch` y avisa por
+  correo. Sin `restaurant_id` la notificación se ignora. Antes un pago real de otro restaurante podía "pagar"
+  el pedido de un tercero.
+- **Token de MercadoPago del restaurante** (1 dic. 2026): el panel lo guardaba con un `PATCH` que
+  `reject_billing_column_tampering` rechazaba, así que ningún dueño podía configurar delivery. Ahora lo guarda
+  `save_restaurant_mp_token` (solo el administrador de ese restaurante); el `PATCH` directo sigue bloqueado.
 - Buena parte del esquema base (funciones como `get_user_restaurant_id()`,
   `resolve_qr()`, `activate_restaurant()`, y las policies de `orders`,
   `staff`, `tables`, etc.) no están versionadas en `supabase/migrations/` —
