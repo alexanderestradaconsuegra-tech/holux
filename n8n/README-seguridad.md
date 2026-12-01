@@ -193,8 +193,10 @@ suscripción o por registro gratis. No es opcional, es bloqueante.
   exige `settings.delivery.enabled === true` (24 nov. 2026; antes solo bloqueaba
   si era `false`, y un restaurante nuevo no quedaba bloqueado). Delivery nunca se
   ha probado de punta a punta (0 pedidos reales). Checklist para el primer
-  cliente: (1) arreglar `Save Basket`, que arma el JSON a mano y se rompe con
-  comillas en la dirección; (2) cargarle su token de MercadoPago; (3) hacer un
+  cliente: (1) ~~arreglar `Save Basket`~~ (hecho el 1 dic. 2026: ahora usa `JSON.stringify` de un objeto
+  real, igual que `MP Create Preference`; antes una comilla en el nombre o la dirección rompía el pedido y
+  permitía inyectar columnas como `mp_payment_id` u `order_id`. Probado con una ejecución real con datos
+  hostiles); (2) cargarle su token de MercadoPago; (3) hacer un
   pedido de prueba completo con un token de pruebas de MercadoPago (cobro →
   webhook `mp-delivery-webhook` → pedido en cocina); (4) confirmar
   `DELIVERY_PUBLIC_URL` en n8n.

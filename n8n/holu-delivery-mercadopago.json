@@ -143,7 +143,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"restaurant_id\": \"{{ $json.restaurant_id }}\",\n  \"customer_name\": \"{{ $json.customer_name }}\",\n  \"phone\":         \"{{ $json.phone }}\",\n  \"address\":       \"{{ $json.address }}\",\n  \"address_notes\": {{ $json.address_notes ? '\"' + $json.address_notes + '\"' : 'null' }},\n  \"items\":         {{ JSON.stringify($json.items) }},\n  \"subtotal\":      {{ $json.subtotal }},\n  \"delivery_fee\":  {{ $json.delivery_fee }},\n  \"total\":         {{ $json.total }},\n  \"status\":        \"pending\"\n}",
+        "jsonBody": "={{ JSON.stringify({ restaurant_id: $json.restaurant_id, customer_name: $json.customer_name, phone: $json.phone, address: $json.address, address_notes: $json.address_notes || null, items: $json.items, subtotal: Number($json.subtotal), delivery_fee: Number($json.delivery_fee), total: Number($json.total), status: 'pending' }) }}",
         "options": {}
       }
     },
@@ -174,7 +174,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"external_reference\": \"{{ $json[0].id }}\",\n  \"items\": [{\n    \"title\": \"Pedido {{ $('Price Basket').item.json.restaurant_name }}\",\n    \"quantity\": 1,\n    \"unit_price\": {{ $('Price Basket').item.json.total }},\n    \"currency_id\": \"CLP\"\n  }],\n  \"payer\": { \"name\": \"{{ $('Price Basket').item.json.customer_name }}\" },\n  \"back_urls\": {\n    \"success\": \"{{ $env.DELIVERY_PUBLIC_URL }}/?seguimiento={{ $json[0].track_token }}\",\n    \"pending\": \"{{ $env.DELIVERY_PUBLIC_URL }}/?seguimiento={{ $json[0].track_token }}\",\n    \"failure\": \"{{ $env.DELIVERY_PUBLIC_URL }}/?r={{ $('Price Basket').item.json.restaurant_id }}\"\n  },\n  \"auto_return\": \"approved\",\n  \"notification_url\": \"{{ $env.N8N_PUBLIC_URL }}/webhook/mp-delivery-webhook\"\n}",
+        "jsonBody": "={{ JSON.stringify({ external_reference: String($json[0].id), items: [{ title: 'Pedido ' + $('Price Basket').item.json.restaurant_name, quantity: 1, unit_price: Number($('Price Basket').item.json.total), currency_id: 'CLP' }], payer: { name: $('Price Basket').item.json.customer_name }, back_urls: { success: $env.DELIVERY_PUBLIC_URL + '/?seguimiento=' + encodeURIComponent($json[0].track_token), pending: $env.DELIVERY_PUBLIC_URL + '/?seguimiento=' + encodeURIComponent($json[0].track_token), failure: $env.DELIVERY_PUBLIC_URL + '/?r=' + encodeURIComponent($('Price Basket').item.json.restaurant_id) }, auto_return: 'approved', notification_url: $env.N8N_PUBLIC_URL + '/webhook/mp-delivery-webhook?restaurant_id=' + encodeURIComponent($('Price Basket').item.json.restaurant_id) }) }}",
         "options": {}
       }
     },

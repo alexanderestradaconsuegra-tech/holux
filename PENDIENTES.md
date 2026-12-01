@@ -41,7 +41,7 @@
 - ~~Dividir la cuenta por ítem~~: hecho el 1 dic. (pestaña «Por plato» en el cobro; migración `20261201120000_split_bill_by_item.sql`). Limitaciones: un plato compartido entre varios se cobra con «Partes iguales» o por monto; una sola boleta por mesa (si cada persona pidiera la suya, hay que emitir un ticket por pago).
 - ~~Rate limit en el registro gratis~~: hecho el 1 dic. (3 por hora por IP, 1 por correo al día, 40 por hora global; ver `n8n/README-registro-gratis.md` §5). Falta solo el captcha si vuelve a abusarse.
 - Probar boleta real con una clave de pruebas de Tuu.
-- `Save Basket` (delivery) arma el JSON a mano: arreglar antes de activar delivery a un cliente.
+- ~~`Save Basket` (delivery) arma el JSON a mano~~: arreglado el 1 dic. (también `MP Create Preference`). Para activar delivery a un cliente siguen faltando su token de MercadoPago y un pedido de prueba completo con token de pruebas.
 
 ## Acciones tuyas
 - Redesplegar `admin`, `kiosco` y `landing` en EasyPanel (ya no hay cachebust: revisa `/version.txt` de cada uno). Mesa ya está al día.
