@@ -74,8 +74,21 @@ resto del workflow combinado.
 
 Restaurantes que ya existían antes de este cambio quedaron verificados
 automáticamente (migración `20261124140000_add_email_verification.sql`) —
-esto solo afecta a cuentas nuevas de acá en adelante. Si en el futuro se
-quiere además un límite de registros repetidos por IP/correo (captcha,
-rate-limit), eso sigue sin resolver — la verificación de correo frena bots
-obvios, pero no un humano registrando varias veces con correos reales
-distintos.
+esto solo afecta a cuentas nuevas de acá en adelante.
+
+## 5. Límite de registros repetidos (1 dic. 2026)
+
+El nodo `Prepare Free Signup` rechaza, antes de crear nada:
+
+- más de **3 registros por hora desde la misma IP**,
+- el **mismo correo dos veces en 24 h**,
+- más de **40 registros por hora en total** (por si el ataque viene de muchas IPs).
+
+Los contadores viven en el *static data* del workflow (`sd.signups`, sin base de datos extra) y solo
+persisten en ejecuciones de producción. Los rechazos son `Demasiados registros…` y están en `ESPERADOS`
+del aviso de fallos, así que no mandan correo. Pruebas: `node n8n/tests/holu-registro-gratis.test.cjs`.
+
+Límites conocidos: la IP sale del primer valor de `x-forwarded-for`, que un cliente puede falsear; por eso
+existe el tope global y el de correo. Si el registro vuelve a abusarse, el siguiente paso es un captcha
+(Turnstile) en el formulario de la landing y su verificación en este mismo nodo. Las ejecuciones que
+fallan por otro motivo no cuentan (n8n no guarda el static data si la ejecución termina en error).

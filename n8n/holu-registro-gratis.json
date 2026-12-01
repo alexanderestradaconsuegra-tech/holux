@@ -12,18 +12,24 @@
       "name": "Webhook - Signup Free",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [0, 0],
+      "position": [
+        0,
+        0
+      ],
       "webhookId": "signup-free"
     },
     {
       "parameters": {
-        "jsCode": "// ── Validate & Prepare ──────────────────────────────────────────\nconst b = $input.first().json.body ?? $input.first().json;\n\nfor (const f of ['restaurant_name', 'owner_name', 'owner_email']) {\n  if (!b[f] || String(b[f]).trim() === '') throw new Error(`Missing required field: ${f}`);\n}\nif (!/^[^@]+@[^@]+\\.[^@]+$/.test(b.owner_email)) throw new Error('Invalid email address');\n\n// Solo para saber qué plan mostrarle más adelante en el panel — el registro\n// en sí no cobra nada, restaurant-onboard le da el trial de 30 días por\n// defecto (columna trial_ends_at).\nconst PLANS = ['basico', 'pro', 'ia'];\nconst plan = PLANS.includes(b.plan) ? b.plan : 'pro';\n\nconst chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';\nlet password = '';\nfor (let i = 0; i < 12; i++) password += chars[Math.floor(Math.random() * chars.length)];\n\nreturn [{ json: {\n  restaurant_name: String(b.restaurant_name).trim(),\n  owner_name:      String(b.owner_name).trim(),\n  owner_email:     String(b.owner_email).trim().toLowerCase(),\n  phone:           b.phone ? String(b.phone).trim() : null,\n  plan,\n  password,\n}}];"
+        "jsCode": "// ── Validate & Prepare ──────────────────────────────────────────\nconst b = $input.first().json.body ?? $input.first().json;\n\nfor (const f of ['restaurant_name', 'owner_name', 'owner_email']) {\n  if (!b[f] || String(b[f]).trim() === '') throw new Error(`Missing required field: ${f}`);\n}\nif (!/^[^@]+@[^@]+\\.[^@]+$/.test(b.owner_email)) throw new Error('Invalid email address');\n\n// ── Límite de registros repetidos ───────────────────────────────\n// Por IP (3 por hora), por correo (1 cada 24 h) y global (40 por hora, por si llega\n// un ataque desde muchas IPs). Se guarda en el static data del workflow, que solo\n// persiste en ejecuciones de producción. Es un rechazo esperado: no avisa por correo.\nconst hdr = $input.first().json.headers || {};\nconst ip = String(hdr['x-forwarded-for'] || hdr['x-real-ip'] || 'desconocida').split(',')[0].trim();\nconst email = String(b.owner_email).trim().toLowerCase();\nconst sd = $getWorkflowStaticData('global');\nsd.signups = sd.signups || [];\nconst now = Date.now();\nsd.signups = sd.signups.filter((s) => now - s.t < 24 * 3600000).slice(-500);\nconst hour = sd.signups.filter((s) => now - s.t < 3600000);\nif (hour.length >= 40) throw new Error('Demasiados registros ahora mismo. Inténtalo en un rato.');\nif (ip !== 'desconocida' && hour.filter((s) => s.ip === ip).length >= 3) throw new Error('Demasiados registros desde tu conexión. Inténtalo más tarde.');\nif (sd.signups.some((s) => s.email === email)) throw new Error('Demasiados registros con este correo. Revisa tu bandeja o inténtalo mañana.');\nsd.signups.push({ t: now, ip, email });\n\n// Solo para saber qué plan mostrarle más adelante en el panel — el registro\n// en sí no cobra nada, restaurant-onboard le da el trial de 30 días por\n// defecto (columna trial_ends_at).\nconst PLANS = ['basico', 'pro', 'ia'];\nconst plan = PLANS.includes(b.plan) ? b.plan : 'pro';\n\nconst chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';\nlet password = '';\nfor (let i = 0; i < 12; i++) password += chars[Math.floor(Math.random() * chars.length)];\n\nreturn [{ json: {\n  restaurant_name: String(b.restaurant_name).trim(),\n  owner_name:      String(b.owner_name).trim(),\n  owner_email:     String(b.owner_email).trim().toLowerCase(),\n  phone:           b.phone ? String(b.phone).trim() : null,\n  plan,\n  password,\n}}];"
       },
       "id": "f1e2d3c4-0002-4000-8000-000000000002",
       "name": "Prepare Free Signup",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [220, 0]
+      "position": [
+        220,
+        0
+      ]
     },
     {
       "parameters": {
@@ -32,8 +38,14 @@
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            { "name": "x-holu-internal-key", "value": "={{ $env.HOLU_INTERNAL_SECRET }}" },
-            { "name": "Content-Type", "value": "application/json" }
+            {
+              "name": "x-holu-internal-key",
+              "value": "={{ $env.HOLU_INTERNAL_SECRET }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
           ]
         },
         "sendBody": true,
@@ -45,7 +57,10 @@
       "name": "Create Restaurant Account",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [440, 0]
+      "position": [
+        440,
+        0
+      ]
     },
     {
       "parameters": {
@@ -56,18 +71,45 @@
       "name": "Respond OK",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
-      "position": [660, 0]
+      "position": [
+        660,
+        0
+      ]
     }
   ],
   "connections": {
     "Webhook - Signup Free": {
-      "main": [[{ "node": "Prepare Free Signup", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Prepare Free Signup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Prepare Free Signup": {
-      "main": [[{ "node": "Create Restaurant Account", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Create Restaurant Account",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Create Restaurant Account": {
-      "main": [[{ "node": "Respond OK", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Respond OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "pinData": {},

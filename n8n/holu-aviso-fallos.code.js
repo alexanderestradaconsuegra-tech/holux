@@ -19,7 +19,7 @@ const ESPERADOS = [
   /No autorizado/i, /QR inválido/i, /Missing required field/i, /Invalid (email|role)/i,
   /Password must be/i, /rating must be/i, /items must be/i, /Item inválido/i,
   /Plato no disponible/i, /El carrito está vacío/i, /no configuró su MercadoPago/i,
-  /no está tomando pedidos/i, /pedido mínimo/i, /fuera de nuestra zona/i, /Acción no válida/i,
+  /no está tomando pedidos/i, /Demasiados registros/i, /pedido mínimo/i, /fuera de nuestra zona/i, /Acción no válida/i,
 ];
 if (ESPERADOS.some((r) => r.test(msg))) return [{ json: { sendable: 'no', motivo: 'esperado' } }];
 
