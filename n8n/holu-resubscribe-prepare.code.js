@@ -27,13 +27,16 @@ if (b.restaurant_id && String(b.restaurant_id).trim() !== restaurant_id) throw n
 const payer_email = String(b.payer_email || u.email || '').trim().toLowerCase();
 if (!/^[^@]+@[^@]+\.[^@]+$/.test(payer_email)) throw new Error('Invalid email address');
 
-// Un solo plan, un solo precio - nunca lo manda el navegador. La URL de
-// retorno tampoco: es siempre el panel.
-const amount = 14900;
+// Dos planes. El precio lo decide el servidor, nunca el navegador (que solo dice cuál plan quiere).
+// Debe coincidir con holu-plan-change.code.js, PLAN_PRICES de admin.jsx y PLANS de landing/.../data.ts.
+// Un plan desconocido o ausente cuenta como Básico. La URL de retorno tampoco viene del navegador.
+const PRICES = { basico: 14900, completo: 19900 };
+const plan = b.plan === 'completo' ? 'completo' : 'basico';
+const amount = PRICES[plan];
 
 return [{ json: {
   restaurant_id,
   payer_email,
-  plan: 'pro', amount,
+  plan, amount,
   back_url: 'https://app.holu.pro/?pago=listo',
 }}];
