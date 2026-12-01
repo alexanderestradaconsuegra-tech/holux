@@ -84,17 +84,30 @@ suscripción venció, vía `subscription-resubscribe`.
 dejando `trial_ends_at` en su valor por defecto de 30 días — eso ahora es
 correcto, no hay que tocarlo.
 
-## 4. Precio
+## 4. Precio y planes
 
-Un solo plan, un solo precio: **$14.900 CLP/mes** (anual: $142.800 CLP, equivale a $11.900 al mes, ahorra
-$36.000 al año). Vive hardcodeado en `Prepare Signup` y `Prepare Resubscription`
-de este workflow — ahí es donde se cobra de verdad — y se muestra (no cobra)
-en `admin.jsx` (`PLAN_PRICE`) y `landing/src/components/holu/data.ts` (`PLAN`).
-Si cambias el precio, cambia los tres lugares.
+Dos planes: **Básico $14.900 CLP/mes** y **Completo $19.900 CLP/mes** (incluye delivery). Pagando el año:
+$11.900 y $15.900 al mes ($142.800 y $190.800 al año); el año se cobra a mano por WhatsApp, el cobro
+automático de MercadoPago es mensual.
+
+El precio se decide en el servidor, nunca en el navegador (que solo dice qué plan quiere):
+`Prepare Resubscription` (reactivar o suscribirse desde la prueba) y `Prepare Plan Change` (cambiar de plan).
+Un plan desconocido o ausente cuenta como Básico. Se muestra (no cobra) en `admin.jsx` (`PLAN_PRICES`) y
+`landing/src/components/holu/data.ts` (`PLANS`). Si cambias un precio, cambia los cuatro lugares
+(`n8n/holu-resubscribe-prepare.code.js`, `n8n/holu-plan-change.code.js`, `admin.jsx`, `data.ts`).
+
+**Cambiar de plan** — workflow `HOLU - Cambiar de plan (Básico / Completo)` (`puJDWZy6yy1z0Gg6`), webhook
+`POST /webhook/subscription-change-plan` con `{ access_token, plan }`. Solo el administrador de ese restaurante.
+Cambia el monto de la suscripción en MercadoPago (`PUT /preapproval/{id}`) y después el plan en la base
+(`change_subscription_plan`). El nuevo valor se cobra desde el siguiente pago; delivery se enciende o apaga
+al instante (trigger `sync_delivery_with_plan`). **El `PUT` del monto no se ha probado contra MercadoPago**:
+pruébalo con credenciales de prueba antes del primer cliente (ver §5).
 
 ## 5. Probar sin cobrar de verdad
 
 Usa las credenciales de **prueba** de MercadoPago y una
 [tarjeta de test](https://www.mercadopago.cl/developers/es/docs/checkout-api/additional-content/your-integrations/test/cards).
 Verifica que la fila de `subscriptions` pase de `pending` a `authorized` sola, y
-que el panel deje de mostrar la pantalla de bloqueo sin recargar credenciales.
+que el panel deje de mostrar la pantalla de bloqueo sin recargar credenciales. Luego, desde Ajustes → Mi plan,
+sube a Completo y baja a Básico: en MercadoPago el monto de la suscripción debe cambiar, y delivery debe
+aparecer y desaparecer en el panel.

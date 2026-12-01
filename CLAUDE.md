@@ -7,21 +7,29 @@ token global compartido) y aislamiento por `restaurant_id` vía RLS.
 
 ## Alcance del producto (nov. 2026)
 
-- **Plan básico** ($14.900/mes, o $11.900/mes pagando el año: $142.800; el que se vende en `landing/` a cualquier restaurante):
-  **Carta QR, Cocina y Administración** (que incluye caja, equipo con PIN, toma de pedidos del
-  camarero, venta de mostrador y boleta electrónica). Nada de delivery, agente de WhatsApp ni
-  **kiosco** en este plan — fue así a propósito, no es un olvido. El kiosco (`kiosco.jsx`,
-  `Dockerfile.kiosco`) sigue en el repo pero ya no se vende ni se menciona en la landing.
-- **Delivery y el agente de WhatsApp son exclusivos del plan "A Medida"** (servidor
-  dedicado, se cotiza por WhatsApp — ver `ENTERPRISE` en `Landing.tsx`). El código de
-  `delivery.jsx`, `Dockerfile.delivery` y los workflows de n8n de delivery siguen en el
-  repo y activos en producción — no se borraron, no se venden ni se muestran en la
-  landing/admin del plan básico. Si un cliente pide delivery, se le activa manualmente
-  desde su panel (`restaurants.settings.delivery.enabled`), eso ya hace aparecer el tab
-  "Delivery" en su admin solo.
-- Antes de agregar algo al plan básico, preguntate si de verdad es para **todos** los
-  restaurantes o si es algo que solo un cliente a medida pediría — si es lo segundo, va
-  en `ENTERPRISE`/Settings, no en `PLAN`/`modules`.
+- **Dos planes** (dic. 2026), los que se venden en `landing/` a cualquier restaurante:
+  - **Básico** — $14.900/mes ($11.900/mes pagando el año: $142.800): **Carta QR, Cocina y Administración**
+    (caja, equipo con PIN, toma de pedidos del camarero, venta de mostrador y boleta electrónica).
+  - **Completo** — $19.900/mes ($15.900/mes pagando el año: $190.800): todo lo del Básico **más delivery**
+    (página de pedidos a domicilio, pago con el MercadoPago de cada restaurante, panel de reparto).
+  - Los dos tienen 30 días gratis (con las funciones del Básico). El año se cobra a mano por WhatsApp;
+    el cobro automático de MercadoPago es mensual. Nada de **kiosco** ni agente de WhatsApp en estos planes —
+    fue así a propósito. El kiosco (`kiosco.jsx`, `Dockerfile.kiosco`) sigue en el repo pero no se vende.
+  - **Cómo se arma:** el plan vive en `subscriptions.plan` (`basico`|`completo`) y el precio lo fija n8n
+    (`Prepare Resubscription` y el workflow "Cambiar de plan", webhook `subscription-change-plan`); el navegador
+    solo dice qué plan quiere. Un trigger de la base (`sync_delivery_with_plan`) enciende y apaga
+    `restaurants.settings.delivery.enabled` según el plan, y solo apaga lo que el plan encendió
+    (`settings.delivery.managed_by = 'plan'`), así que no pisa activaciones manuales. **El dueño no puede
+    encender delivery editando su configuración** (`reject_billing_column_tampering` conserva
+    `delivery.enabled` y `managed_by` para sesiones de usuario). Precios en 4 lugares que deben coincidir:
+    `n8n/holu-resubscribe-prepare.code.js`, `n8n/holu-plan-change.code.js`, `PLAN_PRICES` de `admin.jsx` y
+    `PLANS` de `landing/src/components/holu/data.ts`.
+- **El agente de WhatsApp es exclusivo del plan "A Medida"** (se cotiza por WhatsApp). Delivery también se
+  puede activar a mano a un cliente "A Medida" (`restaurants.settings.delivery.enabled`, sin `managed_by`),
+  y eso no lo toca el plan. El código de `delivery.jsx`, `Dockerfile.delivery` y los workflows de n8n de
+  delivery siguen activos en producción; el tab "Delivery" del admin aparece solo cuando está habilitado.
+- Antes de agregar algo a un plan, preguntate si de verdad es para **todos** los restaurantes de ese plan
+  o si es algo que solo un cliente a medida pediría — si es lo segundo, va en Settings/`ENTERPRISE`, no en `PLANS`.
 
 ## Antes de construir algo nuevo
 

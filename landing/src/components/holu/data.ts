@@ -1,25 +1,58 @@
 // Datos de la landing. El precio vive SOLO aquí (y en lib/faqs.ts para el texto de la FAQ).
-// Debe coincidir con lo que cobra n8n (nodo "Prepare Resubscription", n8n/holu-resubscribe-prepare.code.js)
-// y con PLAN_PRICE de admin.jsx. Si cambias uno, cambia los tres.
+// Debe coincidir con lo que cobra n8n (n8n/holu-resubscribe-prepare.code.js y n8n/holu-plan-change.code.js)
+// y con PLAN_PRICES de admin.jsx. Si cambias uno, cambia los tres.
 
 export const WA = "https://wa.me/56992103974";
 
-export const PLAN = {
-  name: "HOLU Completo",
-  monthly: 14900,
+export type Plan = {
+  id: "basico" | "completo";
+  name: string;
+  tagline: string;
+  monthly: number;
   /** Precio mensual equivalente pagando el año completo. */
-  annualMonthly: 11900,
-  features: [
-    "Carta QR por mesa, con fotos, alérgenos y notas por plato",
-    "Pantalla de cocina en vivo, sin papel",
-    "Camareros con su PIN y toma de pedidos desde el celular",
-    "Caja por turnos, propinas, cuenta dividida y cuadre de efectivo",
-    "Boleta electrónica con tu propia cuenta de Tuu",
-    "Carta, inventario, reportes y equipo en un solo panel",
-  ],
+  annualMonthly: number;
+  features: string[];
 };
-export const ANNUAL_TOTAL = PLAN.annualMonthly * 12; // 142.800
-export const ANNUAL_SAVING = PLAN.monthly * 12 - ANNUAL_TOTAL; // 36.000
+
+const BASE_FEATURES = [
+  "Carta QR por mesa, con fotos, alérgenos y notas por plato",
+  "Pantalla de cocina en vivo, sin papel",
+  "Camareros con su PIN y toma de pedidos desde el celular",
+  "Caja por turnos, propinas, cuenta dividida y cuadre de efectivo",
+  "Boleta electrónica con tu propia cuenta de Tuu",
+  "Carta, inventario, reportes y equipo en un solo panel",
+];
+
+export const PLANS: { basico: Plan; completo: Plan } = {
+  basico: {
+    id: "basico",
+    name: "HOLU Básico",
+    tagline: "Carta QR, cocina y administración.",
+    monthly: 14900,
+    annualMonthly: 11900,
+    features: BASE_FEATURES,
+  },
+  completo: {
+    id: "completo",
+    name: "HOLU Completo",
+    tagline: "Todo lo del Básico, más delivery.",
+    monthly: 19900,
+    annualMonthly: 15900,
+    features: [
+      "Todo lo del plan Básico",
+      "Página de pedidos a domicilio con tu carta y tus fotos",
+      "Pago con tu propia cuenta de MercadoPago: el dinero llega directo a ti",
+      "Panel de reparto y seguimiento del pedido para tu cliente",
+      "Costo de envío, pedido mínimo y zona de reparto a tu manera",
+    ],
+  },
+};
+
+/** Plan de entrada: lo usan la calculadora y el "desde $X" del cierre. */
+export const PLAN = PLANS.basico;
+
+export const annualTotal = (p: Plan) => p.annualMonthly * 12; // Básico 142.800 · Completo 190.800
+export const annualSaving = (p: Plan) => p.monthly * 12 - annualTotal(p); // Básico 36.000 · Completo 48.000
 
 export const clp = (n: number) => `$${n.toLocaleString("es-CL")}`;
 

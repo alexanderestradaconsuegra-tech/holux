@@ -58,20 +58,10 @@ const jsonLd = [
     description: DESCRIPTION,
     url: "https://holu.pro",
     offers: [
-      {
-        "@type": "Offer",
-        price: "14900",
-        priceCurrency: "CLP",
-        availability: "https://schema.org/InStock",
-        description: "Plan completo mensual, con 30 días gratis al registrarte",
-      },
-      {
-        "@type": "Offer",
-        price: "142800",
-        priceCurrency: "CLP",
-        availability: "https://schema.org/InStock",
-        description: "Plan completo anual: equivale a $11.900 al mes",
-      },
+      { "@type": "Offer", name: "HOLU Básico mensual", price: "14900", priceCurrency: "CLP", availability: "https://schema.org/InStock", description: "Carta QR, cocina y administración, con 30 días gratis al registrarte" },
+      { "@type": "Offer", name: "HOLU Básico anual", price: "142800", priceCurrency: "CLP", availability: "https://schema.org/InStock", description: "Plan Básico anual: equivale a $11.900 al mes" },
+      { "@type": "Offer", name: "HOLU Completo mensual", price: "19900", priceCurrency: "CLP", availability: "https://schema.org/InStock", description: "Todo lo del Básico más delivery, con 30 días gratis al registrarte" },
+      { "@type": "Offer", name: "HOLU Completo anual", price: "190800", priceCurrency: "CLP", availability: "https://schema.org/InStock", description: "Plan Completo anual: equivale a $15.900 al mes" },
     ],
     featureList: [
       "Carta digital QR por mesa, con fotos y alérgenos",

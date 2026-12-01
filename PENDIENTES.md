@@ -22,6 +22,13 @@
   password protection* (el advisor la marca desactivada; requiere plan Pro); 4) SMTP propio (el de Supabase
   por defecto limita a pocos correos por hora y el aviso de "recuperar" puede no llegar).
 
+- **Dos planes (1 dic.)**: Básico $14.900 y Completo $19.900 (con delivery), en la base, n8n, panel ("Mi plan" en
+  Ajustes y elección en la pantalla de bloqueo) y landing. **Falta probar con credenciales de prueba de MercadoPago**:
+  suscribirse a cada plan y subir/bajar de plan (el `PUT /preapproval` del monto es lo único que no se ha ejecutado
+  contra MercadoPago). Antes de vender Completo también falta el pedido de delivery de punta a punta (ver abajo),
+  un servicio de EasyPanel para la página de pedidos (`Dockerfile.delivery`) y confirmar `DELIVERY_PUBLIC_URL`.
+  El plan anual (Básico $142.800, Completo $190.800) se cobra a mano por WhatsApp.
+
 - **Landing (25 nov.)**: sin plan A Medida, con copy de venta, 4 videos del sistema real y carta con platos
   ilustrados. Pendiente tuyo: fotos reales de platos (`landing/public/platos/<nombre>.jpg` reemplaza la
   ilustración sola), videos con voz si quieres (mismo nombre en `landing/public/videos/`), y revisar que la

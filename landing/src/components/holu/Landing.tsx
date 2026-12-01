@@ -229,8 +229,8 @@ export default function Landing() {
         </section>
 
         <section id="precios" className="h-sec h-wrap h-center" aria-labelledby="precios-title">
-          <h2 id="precios-title" className="h-h2" data-rv>Un precio. Todo incluido.</h2>
-          <p className="h-lede" data-rv>Carta QR, cocina y administración. 30 días gratis para probarlo en tu restaurante.</p>
+          <h2 id="precios-title" className="h-h2" data-rv>Dos planes. Elige el que necesitas.</h2>
+          <p className="h-lede" data-rv>Carta QR, cocina y administración en los dos. Con el plan Completo, además, delivery. 30 días gratis para probarlo en tu restaurante.</p>
           <Pricing />
         </section>
 

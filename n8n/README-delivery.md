@@ -65,6 +65,11 @@ suscripción recurrente (preapproval) vs. pago único (Checkout Pro).
 
 ## 4. Configuración por restaurante
 
+**Delivery es del plan Completo** ($19.900/mes). Al autorizarse esa suscripción, la base pone
+`settings.delivery.enabled = true` y `managed_by = "plan"` sola; si baja a Básico o cancela, lo apaga.
+El dueño no puede encenderlo editando su configuración. Un cliente "A Medida" se activa a mano
+(`enabled: true` sin `managed_by`) y el plan no lo toca.
+
 Vive en `restaurants.settings.delivery`:
 
 ```json
