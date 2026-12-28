@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { RealtimeClient } from "@supabase/realtime-js";
 import { ProfitTeaser, ProfitView } from "./ganancias.jsx";
+import { MenuEmpty, MenuImporter } from "./carta-importar.jsx";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // HOLU ADMIN — ADMIN + CAMARERO
@@ -941,6 +942,7 @@ function useBackofficeState(authToken = null) {
   // Menu and tables are owned by the restaurant: whatever is in Supabase is the
   // truth, including "nothing yet". No demo rows are injected here.
   const [menuItems, setMenuItems] = useState([]);
+  const [menuLoaded, setMenuLoaded] = useState(false);
   const [tables, setTables] = useState([]);
   const [staffList, setStaffList] = useState([]);
   const [cashSession, setCashSession] = useState(CASH_SESSION_INITIAL);
@@ -1071,7 +1073,7 @@ function useBackofficeState(authToken = null) {
           );
         }
         if (Array.isArray(rawTables)) setTables(rawTables.map(dbTableToUI));
-        if (Array.isArray(rawMenu)) setMenuItems(rawMenu.map(dbMenuItemToUI));
+        if (Array.isArray(rawMenu)) { setMenuItems(rawMenu.map(dbMenuItemToUI)); setMenuLoaded(true); }
         if (Array.isArray(rawStaff)) {
           const mapped = rawStaff.map((s) => ({
             id: s.id, name: s.name, role: s.role, shift: s.shift || "",
@@ -1197,18 +1199,21 @@ function useBackofficeState(authToken = null) {
   // imported if it failed partway, and PostgREST takes the array as one insert.
   const importMenuItems = async (rows) => {
     const stamp = Date.now();
+    // Lo importado va después de lo que ya está, en el orden de la carta de papel.
+    const first = menuItems.reduce((m, d) => Math.max(m, (d.sortOrder || 0) + 1), 0);
     const payload = rows.map((r, idx) => ({
       id: `dish-${stamp}-${idx}`,
       restaurant_id: getRestaurantId(),
       name: String(r.name).trim(),
       category: String(r.category || "General").trim(),
+      subtitle: String(r.description || "").trim() || null,
       price: Math.round(Number(r.price)) || 0,
       avg_prep_minutes: 15,
       stock_status: "OK",
       available: true,
       visible_client: true,
       tags: [],
-      sort_order: idx,
+      sort_order: first + idx,
     }));
     const created = await supaPost(`menu_items`, payload, authToken);
     if (Array.isArray(created)) setMenuItems((prev) => [...created.map(dbMenuItemToUI), ...prev]);
@@ -1373,7 +1378,7 @@ function useBackofficeState(authToken = null) {
     return res;
   };
 
-  return { orders, calls, messages, menuItems, tables, createStaffOrder, payTableItems, staffList, cashSession, inventory, qrTokens, expenses, authToken, attendCall, resolveMessage, updateOrderStatus, cancelOrder, payTablePart, saveMenuItem, toggleMenuAvailability, deleteMenuItem, importMenuItems, setTableTip, openCash, closeCash, changeTurn, closeTurn, addExpense, updateInventoryStock, toggleQr, regenerateQr, assignWaiter };
+  return { orders, calls, messages, menuItems, menuLoaded, tables, createStaffOrder, payTableItems, staffList, cashSession, inventory, qrTokens, expenses, authToken, attendCall, resolveMessage, updateOrderStatus, cancelOrder, payTablePart, saveMenuItem, toggleMenuAvailability, deleteMenuItem, importMenuItems, setTableTip, openCash, closeCash, changeTurn, closeTurn, addExpense, updateInventoryStock, toggleQr, regenerateQr, assignWaiter };
 }
 
 function Layout({ role, staffId, tab, setTab, onLogout, children, authed, restaurantName, deliveryEnabled }) {
@@ -1451,7 +1456,7 @@ function Topbar({ role, staffId, authed, restaurantName }) {
   </div>;
 }
 
-function Dashboard({ role, staffId, state, onGoToCaja, onGoToProfit }) {
+function Dashboard({ role, staffId, state, onGoToCaja, onGoToProfit, onLoadMenu }) {
   const isAdmin = role === "admin";
   const staffTables = state.tables.filter((t) => isAdmin || t.waiterId === staffId);
   const staffOrders = state.orders.filter((o) => isAdmin || o.waiterId === staffId);
@@ -1472,6 +1477,7 @@ function Dashboard({ role, staffId, state, onGoToCaja, onGoToProfit }) {
         <button className="btn ghost" style={{ fontSize: 12 }} onClick={onGoToCaja}>Ver caja</button>
       </div>
     )}
+    {isAdmin && state.menuLoaded && state.menuItems.length === 0 && <MenuEmpty onStart={onLoadMenu} />}
     {isAdmin && <ProfitTeaser authToken={state.authToken} rpc={supaRpc} money={money} onOpen={onGoToProfit} />}
     <div className="kpis">
       <div className="kpi"><span>{isAdmin ? "Mesas activas" : "Mis mesas"}</span><strong>{staffTables.filter((t)=>t.status !== "Libre").length}</strong><small>de {staffTables.length} en total</small></div>
@@ -3085,86 +3091,14 @@ function parseMenuText(text) {
   return rows;
 }
 
-function MenuImporter({ state, onClose }) {
-  const [text, setText] = useState("");
-  const [rows, setRows] = useState(null);
-  const [saving, setSaving] = useState(false);
-  const [err, setErr] = useState("");
-
-  const analyse = () => {
-    const parsed = parseMenuText(text);
-    setErr(parsed.length ? "" : "No se reconoció ningún plato. Cada plato necesita un precio al final de la línea.");
-    setRows(parsed);
-  };
-
-  const updateRow = (idx, key, value) => setRows((rs) => rs.map((r, i) => i === idx ? { ...r, [key]: value } : r));
-  const dropRow = (idx) => setRows((rs) => rs.filter((_, i) => i !== idx));
-
-  const save = async () => {
-    const clean = (rows || []).filter((r) => r.name.trim() && Number(r.price) > 0);
-    if (!clean.length) return setErr("No hay platos válidos para importar.");
-    setSaving(true); setErr("");
-    try {
-      await state.importMenuItems(clean);
-      onClose(true);
-    } catch (e) {
-      setErr(`No se pudo importar: ${e.message.slice(0, 140)}`);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return <div className="modal-backdrop"><div className="modal">
-    <div className="panel-head">
-      <div><h2>Importar carta</h2><p style={{margin:"4px 0 0"}}>Pega tu menú tal como lo tienes, o un CSV exportado de Excel.</p></div>
-      <button className="btn ghost" onClick={() => onClose(false)}>Cerrar</button>
-    </div>
-
-    {rows === null ? <>
-      <textarea
-        className="textarea"
-        style={{ minHeight: 260, fontFamily: "ui-monospace,SFMono-Regular,Menlo,monospace", fontSize: 13 }}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder={"ENTRADAS\nBurrata di Bufala   $14.500\nOlivas marinadas    $5.900\n\nPRINCIPALES\nPasta del día       $14.900\n\n— o en CSV —\nPasta del día;Principales;14900"}
-      />
-      <p className="print-preview-note" style={{ marginTop: 10 }}>
-        Una línea con precio es un plato. Una línea sin precio se toma como el nombre de la categoría, así que puedes pegar el menú con sus títulos.
-      </p>
-      {err && <p style={{ color: "var(--red2)", fontSize: 13 }}>{err}</p>}
-      <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 12 }}>
-        <button className="btn ghost" onClick={() => onClose(false)}>Cancelar</button>
-        <button className="btn primary" onClick={analyse} disabled={!text.trim()}>Analizar</button>
-      </div>
-    </> : <>
-      <p style={{ color: "var(--muted)", margin: "0 0 12px" }}>
-        {rows.length} plato{rows.length === 1 ? "" : "s"} reconocido{rows.length === 1 ? "" : "s"}. Revisa antes de importar; puedes corregir o quitar cualquiera.
-      </p>
-      <div className="list" style={{ maxHeight: 380, overflow: "auto" }}>
-        {rows.map((r, idx) => <div className="row" key={idx} style={{ gridTemplateColumns: "1fr" }}>
-          <div className="form-grid" style={{ gridTemplateColumns: "2fr 1.2fr .9fr auto", alignItems: "end", gap: 8 }}>
-            <div className="field"><label>Plato</label><input className="input" value={r.name} onChange={(e) => updateRow(idx, "name", e.target.value)} /></div>
-            <div className="field"><label>Categoría</label><input className="input" value={r.category} onChange={(e) => updateRow(idx, "category", e.target.value)} /></div>
-            <div className="field"><label>Precio</label><input className="input" type="number" value={r.price} onChange={(e) => updateRow(idx, "price", Number(e.target.value))} /></div>
-            <button className="btn danger" onClick={() => dropRow(idx)}>Quitar</button>
-          </div>
-        </div>)}
-      </div>
-      {err && <p style={{ color: "var(--red2)", fontSize: 13, marginTop: 10 }}>{err}</p>}
-      <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 12 }}>
-        <button className="btn ghost" onClick={() => { setRows(null); setErr(""); }}>Volver al texto</button>
-        <button className="btn primary" onClick={save} disabled={saving || rows.length === 0}>{saving ? "Importando..." : `Importar ${rows.length} plato${rows.length === 1 ? "" : "s"}`}</button>
-      </div>
-    </>}
-  </div></div>;
-}
-
-function MenuView({ state }) {
+function MenuView({ state, startImport = false, onImportSeen }) {
   const [editing, setEditing] = useState(null);
-  const [importing, setImporting] = useState(false);
+  const [importing, setImporting] = useState(startImport);
+  const [added, setAdded] = useState(0);
+  useEffect(() => { if (startImport) onImportSeen?.(); }, [startImport]);
   const openNew = () => setEditing({ id: `dish-${Date.now()}`, dish: "", category: "Principales", description: "", detail: "", allergens: [], price: 0, avgPrep: 15, stock: "OK", available: true, visibleClient: true, tags: "", imageUrl: "" });
   const visibleClient = state.menuItems.filter((d) => d.available && d.visibleClient);
-  return <div className="grid"><div className="two"><div className="panel"><div className="panel-head"><div><h2>Carta operativa</h2><p style={{margin:"4px 0 0"}}>Admin crea/edita platos. Lo visible aparece en el sistema del cliente QR.</p></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="btn ghost" onClick={()=>setImporting(true)}>Importar carta</button><button className="btn primary" onClick={openNew}>Nuevo plato</button></div></div><div className="list">{state.menuItems.map((d)=><div className="row" key={d.id}><span className={`badge ${d.available ? "green" : "red"}`}>{d.available ? "Activo" : "Oculto"}</span><img className="dish-thumb" src={d.imageUrl || DISH_PLACEHOLDER} alt={d.dish} /><div className="row-main"><b>{d.dish}</b><small>{d.category} · {money(d.price)} · Prep {d.avgPrep} min · Tags: {d.tags || "—"}</small><small>{d.description}</small>{(!d.imageUrl || !(d.allergens||[]).length) && <small style={{color:"var(--gold2)"}}>Falta: {[!d.imageUrl && "foto", !(d.allergens||[]).length && "alérgenos"].filter(Boolean).join(" y ")}</small>}</div><div style={{display:"flex", gap:8, flexWrap:"wrap", justifyContent:"flex-end"}}><button className="btn ghost" onClick={()=>setEditing(d)}>Editar</button><button className="btn ghost" onClick={()=>state.toggleMenuAvailability(d.id)}>{d.available ? "Desactivar" : "Activar"}</button><button className="btn danger" onClick={()=>state.deleteMenuItem(d.id)}>Eliminar</button></div></div>)}</div></div><div className="panel"><div className="panel-head"><h2>Vista cliente QR</h2><span className="badge blue">Sincronizada</span></div><div className="preview-phone">{visibleClient.length ? visibleClient.map((d)=><div className="client-dish" key={d.id}><div style={{display:"flex", gap:12}}><img className="dish-thumb" src={d.imageUrl || DISH_PLACEHOLDER} alt={d.dish} /><div style={{flex:1}}><div style={{display:"flex", justifyContent:"space-between", gap:10}}><h4>{d.dish}</h4><b className="price">{money(d.price)}</b></div><p>{d.description}</p><small style={{color:"var(--gold2)",fontWeight:900}}>{d.category} · {d.avgPrep} min</small></div></div></div>) : <p style={{color:"var(--muted)"}}>No hay platos visibles para el cliente.</p>}</div></div></div>{editing && <MenuEditor item={editing} authToken={state.authToken} onClose={()=>setEditing(null)} onSave={async (item)=>{ await state.saveMenuItem(item); setEditing(null); }} />}{importing && <MenuImporter state={state} onClose={()=>setImporting(false)} />}</div>;
+  return <div className="grid">{state.menuLoaded && state.menuItems.length === 0 && <MenuEmpty onStart={()=>setImporting(true)} />}{added > 0 && <div role="status" className="panel"><b>{added === 1 ? "Agregamos 1 plato" : `Agregamos ${added} platos`} a tu carta.</b> Ya se ven en el QR de tus mesas. El siguiente paso es sumarles foto y alérgenos con Editar.</div>}<div className="two"><div className="panel"><div className="panel-head"><div><h2>Carta operativa</h2><p style={{margin:"4px 0 0"}}>Admin crea/edita platos. Lo visible aparece en el sistema del cliente QR.</p></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="btn ghost" onClick={()=>{ setAdded(0); setImporting(true); }}>Cargar con foto</button><button className="btn primary" onClick={openNew}>Nuevo plato</button></div></div><div className="list">{state.menuItems.map((d)=><div className="row" key={d.id}><span className={`badge ${d.available ? "green" : "red"}`}>{d.available ? "Activo" : "Oculto"}</span><img className="dish-thumb" src={d.imageUrl || DISH_PLACEHOLDER} alt={d.dish} /><div className="row-main"><b>{d.dish}</b><small>{d.category} · {money(d.price)} · Prep {d.avgPrep} min · Tags: {d.tags || "—"}</small><small>{d.description}</small>{(!d.imageUrl || !(d.allergens||[]).length) && <small style={{color:"var(--gold2)"}}>Falta: {[!d.imageUrl && "foto", !(d.allergens||[]).length && "alérgenos"].filter(Boolean).join(" y ")}</small>}</div><div style={{display:"flex", gap:8, flexWrap:"wrap", justifyContent:"flex-end"}}><button className="btn ghost" onClick={()=>setEditing(d)}>Editar</button><button className="btn ghost" onClick={()=>state.toggleMenuAvailability(d.id)}>{d.available ? "Desactivar" : "Activar"}</button><button className="btn danger" onClick={()=>state.deleteMenuItem(d.id)}>Eliminar</button></div></div>)}</div></div><div className="panel"><div className="panel-head"><h2>Vista cliente QR</h2><span className="badge blue">Sincronizada</span></div><div className="preview-phone">{visibleClient.length ? visibleClient.map((d)=><div className="client-dish" key={d.id}><div style={{display:"flex", gap:12}}><img className="dish-thumb" src={d.imageUrl || DISH_PLACEHOLDER} alt={d.dish} /><div style={{flex:1}}><div style={{display:"flex", justifyContent:"space-between", gap:10}}><h4>{d.dish}</h4><b className="price">{money(d.price)}</b></div><p>{d.description}</p><small style={{color:"var(--gold2)",fontWeight:900}}>{d.category} · {d.avgPrep} min</small></div></div></div>) : <p style={{color:"var(--muted)"}}>No hay platos visibles para el cliente.</p>}</div></div></div>{editing && <MenuEditor item={editing} authToken={state.authToken} onClose={()=>setEditing(null)} onSave={async (item)=>{ await state.saveMenuItem(item); setEditing(null); }} />}{importing && <MenuImporter state={state} parseText={parseMenuText} webhookUrl={buildWebhookUrl("menu-from-photo")} getToken={freshToken} onClose={(n)=>{ setImporting(false); setAdded(n); }} />}</div>;
 }
 
 function MenuEditor({ item, onClose, onSave, authToken }) {
@@ -4367,6 +4301,7 @@ export default function HoluAdmin() {
   const [role, setRole] = useState(authed?.role || "camarero");
   const [staffId, setStaffId] = useState(authed?.id || null);
   const [tab, setTab] = useState("dashboard");
+  const [importMenu, setImportMenu] = useState(false); // abrir "Cargar con foto" desde Resumen
   const [restaurantName, setRestaurantName] = useState("");
   const [trialInfo, setTrialInfo] = useState(null);
   // undefined = still loading, null = confirmed unverified, string = verified.
@@ -4491,13 +4426,13 @@ export default function HoluAdmin() {
       case "staff": return <StaffView state={state} />;
       case "inventory": return <InventoryView state={state} />;
       case "qr": return <QRView state={state} />;
-      case "menu": return <MenuView state={state} />;
+      case "menu": return <MenuView state={state} startImport={importMenu} onImportSeen={() => setImportMenu(false)} />;
       case "delivery": return <DeliveryView authToken={state.authToken} />;
       case "reviews": return <ReviewsView role={role} staffId={staffId} authToken={state.authToken} />;
       case "settings": return <SettingsView state={state} role={role} canChangePassword={authed?.id === "a1"} accountEmail={session?.email || ""} onRestaurantNameChange={setRestaurantName} onDeliveryEnabledChange={setDeliveryEnabled} />;
-      default: return <Dashboard role={role} staffId={staffId} state={state} onGoToCaja={() => setTab("sales")} onGoToProfit={() => setTab("profit")} />;
+      default: return <Dashboard role={role} staffId={staffId} state={state} onGoToCaja={() => setTab("sales")} onGoToProfit={() => setTab("profit")} onLoadMenu={() => { setImportMenu(true); setTab("menu"); }} />;
     }
-  }, [safeTab, role, staffId, state]);
+  }, [safeTab, role, staffId, state, importMenu]);
 
   const handleSessionAuth = (sess) => {
     // The restaurant_id in the admin's JWT wins over the build-time default.

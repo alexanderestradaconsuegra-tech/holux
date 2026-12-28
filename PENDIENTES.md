@@ -5,8 +5,9 @@
   del PIN al personal (`revoke select on staff from authenticated; grant select (id,restaurant_id,name,email,role,
   shift,status,avatar_url,phone,created_at,auth_user_id) on staff to authenticated;`). Antes no: el panel viejo
   lo pide al crear un empleado y fallaría.
-- **Cargar la carta con una foto**: siguiente mejora sugerida. La única cuenta real registrada (ago.) nunca cargó un
-  plato y su prueba venció: ahí se pierden los clientes. Necesita una clave de IA pagada en n8n.
+- **Carta con foto (28 dic.)**: programada y publicada en n8n. **Falta**: poner `ANTHROPIC_API_KEY` en el servicio
+  de n8n (EasyPanel), redesplegar `admin` y probarla con una carta real: la lectura de la IA nunca se ha ejecutado
+  todavía, solo simulada. Ver `n8n/README-carta-foto.md`.
 - **Carta de mesa (`mesa.jsx`)**: hechos el botón +, la tarjeta del plato, el contraste, el detalle
   por plato y, en el panel, subir foto (reducida, por carpeta de restaurante), alérgenos y detalle.
   Portada acortada con botón "Ver la carta" (24 nov.). Con esto la carta de mesa queda al día.

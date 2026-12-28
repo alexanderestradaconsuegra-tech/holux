@@ -72,6 +72,13 @@ token global compartido) y aislamiento por `restaurant_id` vía RLS.
   Después de tocar permisos corre `supabase/tests/permisos_por_rol.sql`.
 - El día y el mes de las ventas empiezan a medianoche de **Chile** (`period_start`), no UTC.
 
+## Carta con foto (dic. 2026)
+
+- Carta → "Cargar con foto" (`carta-importar.jsx`, lógica en `carta-foto.js`), en los dos planes, solo administrador.
+  n8n (`menu-from-photo`, workflow `hyVZoukIiFuKG1X6`) lee una página por pedido y **no escribe en la carta**: el
+  dueño revisa y recién ahí `importMenuItems` guarda. No agregues un camino que publique sin revisión.
+- Cada foto cuesta plata: `claim_menu_photo_read` limita por restaurante y en total. Ver `n8n/README-carta-foto.md`.
+
 ## Boleta electrónica (nov. 2026)
 
 - Cada restaurante usa **su propia** clave de Tuu/Haulmer, guardada en Supabase
