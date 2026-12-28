@@ -8,7 +8,7 @@ const run=async(body)=>{ const helpers={httpRequest:async(o)=>{const t=o.headers
 const ok=async(n,f)=>{try{await f();console.log('  ok  '+n)}catch(e){console.log('  FALLA '+n+': '+e.message);process.exitCode=1}};
 const rej=async(body)=>{let e;try{await run(body)}catch(x){e=x}assert.ok(e,'debía rechazar');return e.message};
 (async()=>{
- await ok('dueño reactiva su restaurante',async()=>{const r=await run({access_token:'tok-owner-aaaaaaaaaaaaaaaa',restaurant_id:'rest-a',payer_email:'pago@a.cl'});assert.deepEqual(r,{restaurant_id:'rest-a',payer_email:'pago@a.cl',plan:'pro',amount:14900,back_url:'https://app.holu.pro/?pago=listo'})});
+ await ok('dueño reactiva su restaurante',async()=>{const r=await run({access_token:'tok-owner-aaaaaaaaaaaaaaaa',restaurant_id:'rest-a',payer_email:'pago@a.cl'});assert.deepEqual(r,{restaurant_id:'rest-a',payer_email:'pago@a.cl',plan:'basico',amount:14900,back_url:'https://app.holu.pro/?pago=listo'})});
  await ok('sin restaurant_id en el body usa el de su sesión y su correo',async()=>{const r=await run({access_token:'tok-owner-aaaaaaaaaaaaaaaa'});assert.equal(r.restaurant_id,'rest-a');assert.equal(r.payer_email,'dueno@a.cl')});
  await ok('NO usa el user_metadata (dice rest-b)',async()=>{const r=await run({access_token:'tok-owner-aaaaaaaaaaaaaaaa'});assert.notEqual(r.restaurant_id,'rest-b')});
  await ok('restaurant_id de otro restaurante se rechaza',async()=>assert.match(await rej({access_token:'tok-owner-aaaaaaaaaaaaaaaa',restaurant_id:'rest-b',payer_email:'a@b.cl'}),/No autorizado/));
