@@ -30,6 +30,7 @@ const t = async (name, fn) => { n++; try { await fn(); console.log('  ok  ' + na
   });
   await t('el tope se cuenta contra el restaurante de la sesión, no el del cuerpo', async () => { const r = await run({ body: { restaurant_id: 'otro' } }); assert.equal(r.calls.find((c) => c.url.includes('claim')).body.p_restaurant_id, 'r1'); });
   await t('tope alcanzado: no gasta y no avisa como fallo', async () => { const r = await run({ claim: null }); assert.equal(r.http, 429); assert.equal(r.ia.length, 0); assert.equal(r.alerta, ''); });
+  await t('plan Básico: no gasta, no avisa y explica por qué, haya o no clave', async () => { for (const key of ['k', '']) { const r = await run({ claim: -1, key }); assert.equal(r.http, 403); assert.equal(r.ia.length, 0); assert.equal(r.alerta, ''); assert(!r.libera); assert.match(r.out.error, /plan Completo/); } });
   await t('archivo que no es foto, vacío o enorme se rechaza', async () => {
     for (const [image, c] of [[{ media_type: 'image/svg+xml', data: 'A'.repeat(2000) }, 400], [{ media_type: 'image/jpeg', data: 'A' }, 400], [{ media_type: 'image/jpeg', data: '<'.repeat(2000) }, 400], [{ media_type: 'image/jpeg', data: 'A'.repeat(6000001) }, 413], [undefined, 400]]) { const r = await run({ body: { image } }); assert.equal(r.http, c); assert.equal(r.calls.length, 0); }
   });

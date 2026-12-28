@@ -44,12 +44,16 @@ if (who.statusCode !== 200 || !who.body || !who.body.id) return fail(401, 'Tu se
 if (meta.role !== 'admin' || !meta.restaurant_id) return fail(403, 'Solo el administrador puede cargar la carta.');
 
 const NO_DISPONIBLE = 'La lectura con foto no está disponible en este momento. Puedes pegar tu carta como texto.';
-if (!AI) return fail(503, NO_DISPONIBLE, 'Carta con foto: falta la variable ANTHROPIC_API_KEY en el servicio de n8n');
-
 const claim = await rpc('claim_menu_photo_read', { p_restaurant_id: String(meta.restaurant_id) });
 if (claim.statusCode !== 200) return fail(503, NO_DISPONIBLE, `Carta con foto: no se pudo reservar la lectura (${claim.statusCode})`);
-if (claim.body == null || claim.body === '' || claim.body === 'null') return fail(429, 'Llegaste al máximo de fotos por ahora. Sigue mañana o pega el resto como texto.');
+if (claim.body == null || claim.body === '' || claim.body === 'null') return fail(429, 'Llegaste al máximo de fotos por ahora. Puedes pegar el resto como texto.');
 const readId = Number(claim.body);
+// -1 = su plan no lo incluye (lo decide la base, no el panel).
+if (!(readId > 0)) return fail(403, 'Cargar la carta con una foto es parte del plan Completo. Puedes pegar tu carta como texto.');
+if (!AI) {
+  await rpc('release_menu_photo_read', { p_id: readId });
+  return fail(503, NO_DISPONIBLE, 'Carta con foto: falta la variable ANTHROPIC_API_KEY en el servicio de n8n');
+}
 
 const SYSTEM = `Lees fotos de cartas de restaurantes de Chile y las pasas a datos. El dueño revisará el resultado antes de publicarlo.
 

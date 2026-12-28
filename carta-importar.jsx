@@ -38,15 +38,15 @@ const CSS = `
 @media(max-width:640px){.ci-row{grid-template-columns:auto 112px minmax(0,1fr)}.ci-row .name{grid-column:2/-1}.ci-row .price{grid-column:2}.ci-bar{bottom:-14px;margin:16px -14px -14px;padding:12px 14px 14px}.ci-bar .btn.primary{flex:1 1 100%}.ci-foot .grow{margin-right:0}}
 `;
 
-export function MenuEmpty({ onStart }) {
+export function MenuEmpty({ onStart, canPhoto }) {
   return <section className="panel ci-empty"><style>{CSS}</style>
-    <div><h2>Carga tu carta con una foto</h2><p className="ci-muted">Fotografía tu carta de papel y nosotros anotamos platos y precios. Tú solo revisas.</p></div>
+    <div><h2>{canPhoto ? "Carga tu carta con una foto" : "Carga tu carta"}</h2><p className="ci-muted">{canPhoto ? "Fotografía tu carta de papel y nosotros anotamos platos y precios. Tú solo revisas." : "Pega tu menú como texto o desde Excel y agrega todos los platos de una vez."}</p></div>
     <button className="btn primary" onClick={onStart}>Cargar mi carta</button>
   </section>;
 }
 
-export function MenuImporter({ state, onClose, parseText, webhookUrl, getToken }) {
-  const [step, setStep] = useState("fotos"); // fotos | texto | revisar
+export function MenuImporter({ state, onClose, parseText, webhookUrl, getToken, canPhoto }) {
+  const [step, setStep] = useState(canPhoto ? "fotos" : "texto"); // fotos | texto | revisar
   const [photos, setPhotos] = useState([]);   // { id, file, url, status: lista|leyendo|ok|error, platos, error }
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState("");
@@ -159,7 +159,8 @@ export function MenuImporter({ state, onClose, parseText, webhookUrl, getToken }
     <p className="ci-muted" style={{ marginTop: 8 }}>Una línea con precio es un plato. Una línea sin precio es el nombre de la categoría.</p>
     {err && <p role="alert" style={{ color: "var(--red2)", fontSize: 13 }}>{err}</p>}
     <div className="ci-foot">
-      <button className="ci-link grow" onClick={() => { setErr(""); setStep("fotos"); }}>Mejor con fotos</button>
+      {canPhoto ? <button className="ci-link grow" onClick={() => { setErr(""); setStep("fotos"); }}>Mejor con fotos</button>
+        : <span className="ci-muted grow">Con el plan Completo puedes cargarla con una foto.</span>}
       <button className="btn primary" onClick={readText} disabled={!text.trim()}>Analizar</button>
     </div>
   </>;

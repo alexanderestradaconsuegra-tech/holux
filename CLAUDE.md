@@ -10,7 +10,7 @@ token global compartido) y aislamiento por `restaurant_id` vía RLS.
 - **Dos planes** (dic. 2026), los que se venden en `landing/` a cualquier restaurante:
   - **Básico** — $14.900/mes ($11.900/mes pagando el año: $142.800): **Carta QR, Cocina y Administración**
     (caja, equipo con PIN, toma de pedidos del camarero, venta de mostrador y boleta electrónica).
-  - **Completo** — $19.900/mes ($15.900/mes pagando el año: $190.800): todo lo del Básico **más delivery**
+  - **Completo** — $19.900/mes ($15.900/mes pagando el año: $190.800): todo lo del Básico **más delivery y carga de la carta con foto**
     (página de pedidos a domicilio, pago con el MercadoPago de cada restaurante, panel de reparto).
   - Los dos tienen 30 días gratis (con las funciones del Básico). El año se cobra a mano por WhatsApp;
     el cobro automático de MercadoPago es mensual. Nada de **kiosco** ni agente de WhatsApp en estos planes —
@@ -74,10 +74,12 @@ token global compartido) y aislamiento por `restaurant_id` vía RLS.
 
 ## Carta con foto (dic. 2026)
 
-- Carta → "Cargar con foto" (`carta-importar.jsx`, lógica en `carta-foto.js`), en los dos planes, solo administrador.
+- Carta → "Cargar con foto" (`carta-importar.jsx`, lógica en `carta-foto.js`): **solo plan
+  Completo**, porque cada foto cuesta plata; el Básico pega texto. Lo decide `claim_menu_photo_read` con
+  `settings.delivery.enabled` (lo enciende el plan, el dueño no puede), nunca el demo ni la prueba gratis.
   n8n (`menu-from-photo`, workflow `hyVZoukIiFuKG1X6`) lee una página por pedido y **no escribe en la carta**: el
   dueño revisa y recién ahí `importMenuItems` guarda. No agregues un camino que publique sin revisión.
-- Cada foto cuesta plata: `claim_menu_photo_read` limita por restaurante y en total. Ver `n8n/README-carta-foto.md`.
+- Regla general: nada que gaste IA va en el Básico. Topes y costos: ver `n8n/README-carta-foto.md`.
 
 ## Boleta electrónica (nov. 2026)
 

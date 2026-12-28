@@ -1456,7 +1456,7 @@ function Topbar({ role, staffId, authed, restaurantName }) {
   </div>;
 }
 
-function Dashboard({ role, staffId, state, onGoToCaja, onGoToProfit, onLoadMenu }) {
+function Dashboard({ role, staffId, state, onGoToCaja, onGoToProfit, onLoadMenu, canPhoto }) {
   const isAdmin = role === "admin";
   const staffTables = state.tables.filter((t) => isAdmin || t.waiterId === staffId);
   const staffOrders = state.orders.filter((o) => isAdmin || o.waiterId === staffId);
@@ -1477,7 +1477,7 @@ function Dashboard({ role, staffId, state, onGoToCaja, onGoToProfit, onLoadMenu 
         <button className="btn ghost" style={{ fontSize: 12 }} onClick={onGoToCaja}>Ver caja</button>
       </div>
     )}
-    {isAdmin && state.menuLoaded && state.menuItems.length === 0 && <MenuEmpty onStart={onLoadMenu} />}
+    {isAdmin && state.menuLoaded && state.menuItems.length === 0 && <MenuEmpty canPhoto={canPhoto} onStart={onLoadMenu} />}
     {isAdmin && <ProfitTeaser authToken={state.authToken} rpc={supaRpc} money={money} onOpen={onGoToProfit} />}
     <div className="kpis">
       <div className="kpi"><span>{isAdmin ? "Mesas activas" : "Mis mesas"}</span><strong>{staffTables.filter((t)=>t.status !== "Libre").length}</strong><small>de {staffTables.length} en total</small></div>
@@ -3091,14 +3091,14 @@ function parseMenuText(text) {
   return rows;
 }
 
-function MenuView({ state, startImport = false, onImportSeen }) {
+function MenuView({ state, canPhoto = false, startImport = false, onImportSeen }) {
   const [editing, setEditing] = useState(null);
   const [importing, setImporting] = useState(startImport);
   const [added, setAdded] = useState(0);
   useEffect(() => { if (startImport) onImportSeen?.(); }, [startImport]);
   const openNew = () => setEditing({ id: `dish-${Date.now()}`, dish: "", category: "Principales", description: "", detail: "", allergens: [], price: 0, avgPrep: 15, stock: "OK", available: true, visibleClient: true, tags: "", imageUrl: "" });
   const visibleClient = state.menuItems.filter((d) => d.available && d.visibleClient);
-  return <div className="grid">{state.menuLoaded && state.menuItems.length === 0 && <MenuEmpty onStart={()=>setImporting(true)} />}{added > 0 && <div role="status" className="panel"><b>{added === 1 ? "Agregamos 1 plato" : `Agregamos ${added} platos`} a tu carta.</b> Ya se ven en el QR de tus mesas. El siguiente paso es sumarles foto y alérgenos con Editar.</div>}<div className="two"><div className="panel"><div className="panel-head"><div><h2>Carta operativa</h2><p style={{margin:"4px 0 0"}}>Admin crea/edita platos. Lo visible aparece en el sistema del cliente QR.</p></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="btn ghost" onClick={()=>{ setAdded(0); setImporting(true); }}>Cargar con foto</button><button className="btn primary" onClick={openNew}>Nuevo plato</button></div></div><div className="list">{state.menuItems.map((d)=><div className="row" key={d.id}><span className={`badge ${d.available ? "green" : "red"}`}>{d.available ? "Activo" : "Oculto"}</span><img className="dish-thumb" src={d.imageUrl || DISH_PLACEHOLDER} alt={d.dish} /><div className="row-main"><b>{d.dish}</b><small>{d.category} · {money(d.price)} · Prep {d.avgPrep} min · Tags: {d.tags || "—"}</small><small>{d.description}</small>{(!d.imageUrl || !(d.allergens||[]).length) && <small style={{color:"var(--gold2)"}}>Falta: {[!d.imageUrl && "foto", !(d.allergens||[]).length && "alérgenos"].filter(Boolean).join(" y ")}</small>}</div><div style={{display:"flex", gap:8, flexWrap:"wrap", justifyContent:"flex-end"}}><button className="btn ghost" onClick={()=>setEditing(d)}>Editar</button><button className="btn ghost" onClick={()=>state.toggleMenuAvailability(d.id)}>{d.available ? "Desactivar" : "Activar"}</button><button className="btn danger" onClick={()=>state.deleteMenuItem(d.id)}>Eliminar</button></div></div>)}</div></div><div className="panel"><div className="panel-head"><h2>Vista cliente QR</h2><span className="badge blue">Sincronizada</span></div><div className="preview-phone">{visibleClient.length ? visibleClient.map((d)=><div className="client-dish" key={d.id}><div style={{display:"flex", gap:12}}><img className="dish-thumb" src={d.imageUrl || DISH_PLACEHOLDER} alt={d.dish} /><div style={{flex:1}}><div style={{display:"flex", justifyContent:"space-between", gap:10}}><h4>{d.dish}</h4><b className="price">{money(d.price)}</b></div><p>{d.description}</p><small style={{color:"var(--gold2)",fontWeight:900}}>{d.category} · {d.avgPrep} min</small></div></div></div>) : <p style={{color:"var(--muted)"}}>No hay platos visibles para el cliente.</p>}</div></div></div>{editing && <MenuEditor item={editing} authToken={state.authToken} onClose={()=>setEditing(null)} onSave={async (item)=>{ await state.saveMenuItem(item); setEditing(null); }} />}{importing && <MenuImporter state={state} parseText={parseMenuText} webhookUrl={buildWebhookUrl("menu-from-photo")} getToken={freshToken} onClose={(n)=>{ setImporting(false); setAdded(n); }} />}</div>;
+  return <div className="grid">{state.menuLoaded && state.menuItems.length === 0 && <MenuEmpty canPhoto={canPhoto} onStart={()=>setImporting(true)} />}{added > 0 && <div role="status" className="panel"><b>{added === 1 ? "Agregamos 1 plato" : `Agregamos ${added} platos`} a tu carta.</b> Ya se ven en el QR de tus mesas. El siguiente paso es sumarles foto y alérgenos con Editar.</div>}<div className="two"><div className="panel"><div className="panel-head"><div><h2>Carta operativa</h2><p style={{margin:"4px 0 0"}}>Admin crea/edita platos. Lo visible aparece en el sistema del cliente QR.</p></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="btn ghost" onClick={()=>{ setAdded(0); setImporting(true); }}>{canPhoto ? "Cargar con foto" : "Importar carta"}</button><button className="btn primary" onClick={openNew}>Nuevo plato</button></div></div><div className="list">{state.menuItems.map((d)=><div className="row" key={d.id}><span className={`badge ${d.available ? "green" : "red"}`}>{d.available ? "Activo" : "Oculto"}</span><img className="dish-thumb" src={d.imageUrl || DISH_PLACEHOLDER} alt={d.dish} /><div className="row-main"><b>{d.dish}</b><small>{d.category} · {money(d.price)} · Prep {d.avgPrep} min · Tags: {d.tags || "—"}</small><small>{d.description}</small>{(!d.imageUrl || !(d.allergens||[]).length) && <small style={{color:"var(--gold2)"}}>Falta: {[!d.imageUrl && "foto", !(d.allergens||[]).length && "alérgenos"].filter(Boolean).join(" y ")}</small>}</div><div style={{display:"flex", gap:8, flexWrap:"wrap", justifyContent:"flex-end"}}><button className="btn ghost" onClick={()=>setEditing(d)}>Editar</button><button className="btn ghost" onClick={()=>state.toggleMenuAvailability(d.id)}>{d.available ? "Desactivar" : "Activar"}</button><button className="btn danger" onClick={()=>state.deleteMenuItem(d.id)}>Eliminar</button></div></div>)}</div></div><div className="panel"><div className="panel-head"><h2>Vista cliente QR</h2><span className="badge blue">Sincronizada</span></div><div className="preview-phone">{visibleClient.length ? visibleClient.map((d)=><div className="client-dish" key={d.id}><div style={{display:"flex", gap:12}}><img className="dish-thumb" src={d.imageUrl || DISH_PLACEHOLDER} alt={d.dish} /><div style={{flex:1}}><div style={{display:"flex", justifyContent:"space-between", gap:10}}><h4>{d.dish}</h4><b className="price">{money(d.price)}</b></div><p>{d.description}</p><small style={{color:"var(--gold2)",fontWeight:900}}>{d.category} · {d.avgPrep} min</small></div></div></div>) : <p style={{color:"var(--muted)"}}>No hay platos visibles para el cliente.</p>}</div></div></div>{editing && <MenuEditor item={editing} authToken={state.authToken} onClose={()=>setEditing(null)} onSave={async (item)=>{ await state.saveMenuItem(item); setEditing(null); }} />}{importing && <MenuImporter state={state} canPhoto={canPhoto} parseText={parseMenuText} webhookUrl={buildWebhookUrl("menu-from-photo")} getToken={freshToken} onClose={(n)=>{ setImporting(false); setAdded(n); }} />}</div>;
 }
 
 function MenuEditor({ item, onClose, onSave, authToken }) {
@@ -4412,6 +4412,9 @@ export default function HoluAdmin() {
   );
   const safeTab = role === "cocina" ? "kitchen" : (allowedTabIds.has(tab) ? tab : (ROLE_HOME[role] || "dashboard"));
 
+  // Leer fotos cuesta plata: va con el plan Completo (el servidor lo vuelve a comprobar). El demo es público: no.
+  const canPhoto = deliveryEnabled && getRestaurantId() !== "demo";
+
   // useMemo MUST be before any conditional return (Rules of Hooks)
   const content = useMemo(() => {
     switch (safeTab) {
@@ -4426,13 +4429,13 @@ export default function HoluAdmin() {
       case "staff": return <StaffView state={state} />;
       case "inventory": return <InventoryView state={state} />;
       case "qr": return <QRView state={state} />;
-      case "menu": return <MenuView state={state} startImport={importMenu} onImportSeen={() => setImportMenu(false)} />;
+      case "menu": return <MenuView state={state} canPhoto={canPhoto} startImport={importMenu} onImportSeen={() => setImportMenu(false)} />;
       case "delivery": return <DeliveryView authToken={state.authToken} />;
       case "reviews": return <ReviewsView role={role} staffId={staffId} authToken={state.authToken} />;
       case "settings": return <SettingsView state={state} role={role} canChangePassword={authed?.id === "a1"} accountEmail={session?.email || ""} onRestaurantNameChange={setRestaurantName} onDeliveryEnabledChange={setDeliveryEnabled} />;
-      default: return <Dashboard role={role} staffId={staffId} state={state} onGoToCaja={() => setTab("sales")} onGoToProfit={() => setTab("profit")} onLoadMenu={() => { setImportMenu(true); setTab("menu"); }} />;
+      default: return <Dashboard role={role} staffId={staffId} state={state} onGoToCaja={() => setTab("sales")} onGoToProfit={() => setTab("profit")} canPhoto={canPhoto} onLoadMenu={() => { setImportMenu(true); setTab("menu"); }} />;
     }
-  }, [safeTab, role, staffId, state, importMenu]);
+  }, [safeTab, role, staffId, state, importMenu, canPhoto]);
 
   const handleSessionAuth = (sess) => {
     // The restaurant_id in the admin's JWT wins over the build-time default.

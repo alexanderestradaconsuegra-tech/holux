@@ -10,7 +10,7 @@ const P1 = [D('Entradas', 'Empanada de pino', 4500, 'Horneada, con pebre'), D('E
 const P2 = [D('Fondos', 'Lomo a lo pobre', 15900), D('Fondos', 'Pastel de choclo', 13900), D('Bebidas', 'Pisco sour (simple)', 5500), D('Bebidas', 'Pisco sour (doble)', 8500)];
 let ok = 0, bad = 0; const check = (n, c) => { c ? ok++ : bad++; console.log((c ? '  ok  ' : '  FALLA ') + n); };
 const br = {};
-async function run(name, { menu = [], ia = [], failSave = false, viewport = { width: 1280, height: 1000 } }, fn) {
+async function run(name, { menu = [], ia = [], failSave = false, completo = true, viewport = { width: 1280, height: 1000 } }, fn) {
   console.log('\n# ' + name); const page = await br.b.newPage({ viewport, deviceScaleFactor: 2 }); const calls = { ia: [], save: [] }; let i = 0;
   page.on('pageerror', (e) => check('sin errores de página: ' + e.message, false)); page.on('dialog', (d) => { calls.dialog = d.message(); d.accept(); });
   await page.route('**/*.supabase.co/**', (route) => {
@@ -19,7 +19,7 @@ async function run(name, { menu = [], ia = [], failSave = false, viewport = { wi
     if (u.includes('/rpc/access_state')) return json(route, [{ state: 'active' }]);
     if (u.includes('/menu_items') && m === 'POST') { const b = JSON.parse(q.postData()); calls.save.push(b); if (failSave) return json(route, { message: 'Sin conexión con la base' }, 500); menu.push(...b); return json(route, b, 201); }
     if (u.includes('/menu_items')) return json(route, menu);
-    if (u.includes('/rest/v1/restaurants')) return json(route, [{ name: 'Mi local', settings: {}, email_verified_at: '2026-01-01', activated_at: '2026-01-01' }]);
+    if (u.includes('/rest/v1/restaurants')) return json(route, [{ name: 'Mi local', settings: { delivery: { enabled: completo } }, email_verified_at: '2026-01-01', activated_at: '2026-01-01' }]);
     return json(route, []);
   });
   await page.route(/fonts\.g|unsplash/, (r) => r.abort());
@@ -80,6 +80,11 @@ const names = (p) => p.locator('.ci-row input[aria-label="Plato"]').evaluateAll(
     await p.getByRole('button', { name: 'Prefiero pegar el texto' }).click(); await p.getByLabel('Texto de tu carta').fill('ENTRADAS\nBurrata $14.500\nPRINCIPALES\nPasta  $14.900'); await p.getByRole('button', { name: 'Analizar' }).click();
     await p.getByRole('button', { name: 'Agregar 2 platos' }).click(); await p.waitForSelector('text=No se pudo guardar'); check('si falla al guardar no pierde la lista', (await names(p)).length === 2);
     await p.getByRole('button', { name: 'Cerrar', exact: true }).click(); check('avisa antes de perder lo leído', /Salir sin guardar/.test(c.dialog || ''));
+  });
+  await run('plan Básico: solo texto', { completo: false }, async (p, c) => {
+    check('no ofrece foto en Resumen', !(await p.getByText('con una foto').count())); await p.getByRole('button', { name: 'Cargar mi carta' }).click(); await p.waitForSelector('textarea');
+    check('no hay cómo elegir fotos', await p.locator('.ci-file').count() === 0 && await p.getByText('Con el plan Completo puedes cargarla con una foto.').isVisible()); await p.screenshot({ path: `${OUT}/9-basico.png` });
+    await p.getByLabel('Texto de tu carta').fill('ENTRADAS\nBurrata $14.500'); await p.getByRole('button', { name: 'Analizar' }).click(); await p.getByRole('button', { name: 'Agregar 1 plato' }).click(); await p.waitForSelector('text=Agregamos 1 plato'); check('pegar texto sigue funcionando y no usa IA', c.save.length === 1 && c.ia.length === 0);
   });
   await run('celular', { ia: [P1] , viewport: { width: 390, height: 844 } }, async (p) => {
     await p.getByRole('button', { name: 'Cargar mi carta' }).click(); await p.waitForSelector('.ci-drop'); await p.screenshot({ path: `${OUT}/6-movil-inicio.png` });
