@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { RealtimeClient } from "@supabase/realtime-js";
+import { ProfitTeaser, ProfitView } from "./ganancias.jsx";
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // HOLU ADMIN — ADMIN + CAMARERO
@@ -120,16 +121,15 @@ const staffPinLogin = async (restaurantId, pin) => {
     }
     if (res.status === 401) return null;
     if (res.status === 429) throw new Error("too_many_attempts");
-    // 404/5xx: function not deployed yet or failing — fall through to the RPC.
+    // 404/5xx: la función falló; PinGate avisa que hay que reintentar.
     console.warn("[holu auth] staff-login unavailable:", res.status);
   } catch (e) {
     if (e.message === "too_many_attempts") throw e;
     console.warn("[holu auth] staff-login error:", e.message);
   }
 
-  const rows = await supaRpc("staff_login", { p_restaurant_id: restaurantId, p_pin: pin }, null);
-  const found = Array.isArray(rows) ? rows[0] : rows;
-  return found?.id ? { staff: found, session: null } : null;
+  // Sin respaldo a propósito: staff_login directo no tenía límite de intentos (se podía adivinar un PIN).
+  throw new Error("staff_login_unavailable");
 };
 
 // ── Sesión ────────────────────────────────────────────────────────────────────
@@ -618,6 +618,7 @@ const icons = {
   bell: <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 21h4" /></svg>,
   kitchen: <svg viewBox="0 0 24 24"><path d="M6 14h12v7H6zM7 14c-2-1-3-3-2-5 1-2 3-2 4-1 1-3 6-3 7 0 2-1 4 0 5 2 1 3-2 5-4 4" /></svg>,
   chat: <svg viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z" /></svg>,
+  profit: <svg viewBox="0 0 24 24"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>,
   sales: <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h18M8 16V9M13 16V4M18 16v-6" /></svg>,
   users: <svg viewBox="0 0 24 24"><path d="M16 21a6 6 0 0 0-12 0M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21a6 6 0 0 0-5-5.9M17 3.3a4 4 0 0 1 0 7.4" /></svg>,
   menu: <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /></svg>,
@@ -733,6 +734,7 @@ const ADMIN_TABS = [
   ["kitchen", "Cocina", icons.kitchen],
   ["sales", "Caja", icons.sales],
   ["revenue", "Ventas", icons.sales],
+  ["profit", "Ganancias", icons.profit],
   ["menu", "Carta", icons.menu],
   ["staff", "Camareros", icons.users],
   ["inventory", "Inventario", icons.kitchen],
@@ -1449,7 +1451,7 @@ function Topbar({ role, staffId, authed, restaurantName }) {
   </div>;
 }
 
-function Dashboard({ role, staffId, state, onGoToCaja }) {
+function Dashboard({ role, staffId, state, onGoToCaja, onGoToProfit }) {
   const isAdmin = role === "admin";
   const staffTables = state.tables.filter((t) => isAdmin || t.waiterId === staffId);
   const staffOrders = state.orders.filter((o) => isAdmin || o.waiterId === staffId);
@@ -1470,6 +1472,7 @@ function Dashboard({ role, staffId, state, onGoToCaja }) {
         <button className="btn ghost" style={{ fontSize: 12 }} onClick={onGoToCaja}>Ver caja</button>
       </div>
     )}
+    {isAdmin && <ProfitTeaser authToken={state.authToken} rpc={supaRpc} money={money} onOpen={onGoToProfit} />}
     <div className="kpis">
       <div className="kpi"><span>{isAdmin ? "Mesas activas" : "Mis mesas"}</span><strong>{staffTables.filter((t)=>t.status !== "Libre").length}</strong><small>de {staffTables.length} en total</small></div>
       <div className="kpi"><span>Pedidos en curso</span><strong>{staffOrders.length}</strong><small>Cocina + QR</small></div>
@@ -2723,9 +2726,10 @@ function QRView({ state }) {
 
   useEffect(() => { fetchTables(); }, []);
 
+  // 12 letras al azar de verdad: con 4 (antes) se podía adivinar el QR de otra mesa.
   const genToken = (num) => {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    const suffix = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+    const suffix = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => chars[b % chars.length]).join("");
     return `M${num}${suffix}`;
   };
 
@@ -2894,7 +2898,7 @@ function StaffView({ state }) {
     if (!/^\d{4,6}$/.test(form.pin_hash.trim())) return setErr("El PIN debe tener entre 4 y 6 dígitos");
     setSaving(true); setErr("");
     try {
-      const created = await supaFetch(`staff`, {
+      const created = await supaFetch(`staff?select=${STAFF_COLS}`, {
         method: "POST",
         body: JSON.stringify({ restaurant_id: getRestaurantId(), name: form.name.trim(), role: form.role, shift: form.shift.trim() || null, status: "Activo", avatar_url: form.avatar_url || null }),
       }, authToken);
@@ -2912,7 +2916,7 @@ function StaffView({ state }) {
     if (newPin && !/^\d{4,6}$/.test(newPin)) { setErr("El PIN debe tener entre 4 y 6 dígitos"); return; }
     setSaving(true);
     try {
-      await supaFetch(`staff?id=eq.${encodeURIComponent(item.id)}`, {
+      await supaFetch(`staff?id=eq.${encodeURIComponent(item.id)}&select=${STAFF_COLS}`, {
         method: "PATCH",
         body: JSON.stringify({ name: item.name, role: item.role, shift: item.shift || null, status: item.status, avatar_url: item.avatar_url || null }),
       }, authToken);
@@ -4483,6 +4487,7 @@ export default function HoluAdmin() {
       case "messages": return <MessagesView role={role} staffId={staffId} state={state} />;
       case "sales": return <CashClosingView state={state} staffId={staffId} role={role} />;
       case "revenue": return <SalesView authToken={state.authToken} />;
+      case "profit": return <ProfitView state={state} rpc={supaRpc} money={money} />;
       case "staff": return <StaffView state={state} />;
       case "inventory": return <InventoryView state={state} />;
       case "qr": return <QRView state={state} />;
@@ -4490,7 +4495,7 @@ export default function HoluAdmin() {
       case "delivery": return <DeliveryView authToken={state.authToken} />;
       case "reviews": return <ReviewsView role={role} staffId={staffId} authToken={state.authToken} />;
       case "settings": return <SettingsView state={state} role={role} canChangePassword={authed?.id === "a1"} accountEmail={session?.email || ""} onRestaurantNameChange={setRestaurantName} onDeliveryEnabledChange={setDeliveryEnabled} />;
-      default: return <Dashboard role={role} staffId={staffId} state={state} onGoToCaja={() => setTab("sales")} />;
+      default: return <Dashboard role={role} staffId={staffId} state={state} onGoToCaja={() => setTab("sales")} onGoToProfit={() => setTab("profit")} />;
     }
   }, [safeTab, role, staffId, state]);
 

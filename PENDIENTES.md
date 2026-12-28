@@ -1,6 +1,12 @@
 # HOLU — por hacer
 
 ## Siguiente
+- **Ganancias y auditoría (28 dic.)**: hechas. **Orden pendiente**: después de redesplegar `admin`, ocultar el hash
+  del PIN al personal (`revoke select on staff from authenticated; grant select (id,restaurant_id,name,email,role,
+  shift,status,avatar_url,phone,created_at,auth_user_id) on staff to authenticated;`). Antes no: el panel viejo
+  lo pide al crear un empleado y fallaría.
+- **Cargar la carta con una foto**: siguiente mejora sugerida. La única cuenta real registrada (ago.) nunca cargó un
+  plato y su prueba venció: ahí se pierden los clientes. Necesita una clave de IA pagada en n8n.
 - **Carta de mesa (`mesa.jsx`)**: hechos el botón +, la tarjeta del plato, el contraste, el detalle
   por plato y, en el panel, subir foto (reducida, por carpeta de restaurante), alérgenos y detalle.
   Portada acortada con botón "Ver la carta" (24 nov.). Con esto la carta de mesa queda al día.

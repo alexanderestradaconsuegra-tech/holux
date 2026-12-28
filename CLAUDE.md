@@ -60,6 +60,18 @@ token global compartido) y aislamiento por `restaurant_id` vía RLS.
 - `p_amount` es consumo; la propina va aparte en `p_tip` y se cobra una sola vez
   por mesa. El efectivo esperado (`cash_session_expected`) es solo efectivo.
 
+## Ganancias por plato y permisos por rol (dic. 2026)
+
+- Pestaña **Ganancias** (`ganancias.jsx`, cálculo en `ganancias-calc.js`), en los dos planes, solo administrador:
+  ganancia = precio / 1,19 − costo. El costo vive en `dish_costs` (nunca en `menu_items`: esa tabla la lee
+  cualquiera con la carta QR) y se escribe con `save_dish_cost`; si no hay, se usa la receta del inventario.
+  Los platos se comparan solo dentro de su categoría y la sugerencia de precio nunca pasa de 8%.
+- La base distingue roles: `menu_items`, `staff`, `inventory`, `recipe_items` y `restaurants` solo los escribe el
+  administrador (políticas `solo_admin_*`), y `guard_money_columns` impide tocar a mano la cuenta de una mesa, el
+  total/pago de un pedido o los montos de la caja. Un flujo nuevo del personal que escriba ahí va por función.
+  Después de tocar permisos corre `supabase/tests/permisos_por_rol.sql`.
+- El día y el mes de las ventas empiezan a medianoche de **Chile** (`period_start`), no UTC.
+
 ## Boleta electrónica (nov. 2026)
 
 - Cada restaurante usa **su propia** clave de Tuu/Haulmer, guardada en Supabase

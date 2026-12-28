@@ -215,3 +215,14 @@ suscripción o por registro gratis. No es opcional, es bloqueante.
   existen en la base real pero no hay forma de auditar ni hacer rollback de
   cambios futuros ahí sin un `supabase db pull` que genere una migración
   baseline.
+
+## Auditoría del 28 dic. 2026
+
+Demostrado con una prueba en la base (y corregido; `supabase/tests/permisos_por_rol.sql`):
+- Un camarero con su PIN podía, por la API, cambiar precios, hacerse administrador y dejar una cuenta de $50.000 en
+  $1 para cobrarla. Ahora la base distingue roles y protege las columnas de dinero.
+- `increment_cash_session` se podía llamar sin sesión e inflar la caja de cualquier restaurante: eliminada.
+- `staff_login` se podía llamar sin sesión y sin límite de intentos (adivinar un PIN): solo `service_role`.
+- `activate_restaurant` confiaba en `user_metadata` y además nunca activaba: arreglada.
+- El QR de una mesa nueva tenía 4 letras al azar; ahora 12. Los QR ya impresos siguen sirviendo.
+- Pendiente: ocultar `staff.pin_hash` después de redesplegar `admin` (ver `PENDIENTES.md`).
